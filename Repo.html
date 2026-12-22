@@ -291,25 +291,112 @@
   ];
   // World coordinates are in pixel-art units. Walk points sit on the open floor.
   const stops = [
-    [63, 74],
-    [82, 116],
+    [65, 78],
+    [85, 116],
     [130, 140],
-    [246, 72],
-    [82, 116],
-    [260, 116],
-    [260, 116],
-    [246, 72],
-    [65, 168],
+    [244, 78],
+    [85, 116],
+    [251, 116],
+    [251, 116],
+    [244, 78],
+    [68, 166],
     [220, 141],
     [220, 141],
-    [82, 116],
+    [85, 116],
   ];
   const escapeText = (s) =>
     String(s)
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;");
-  function scene(time, start, z, status, board) {
+  const boardStop = [94, 77];
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+  const mix = (a, b, q) => a.map((v, i) => v + (b[i] - v) * q);
+  // All stations open onto a shared aisle. Use the side passages around the desk.
+  function route(a, b) {
+    const gate = ([x, y]) =>
+      x < 84 && y < 95 ? [[85, 78]] : y > 141 ? [[85, 136]] : [];
+    const points = [a, ...gate(a), ...gate(b), b];
+    if (a[0] === b[0] && a[1] === b[1]) points.splice(1, points.length - 2);
+    let length = 0;
+    const lengths = points.map((p, i) =>
+      i
+        ? (length += Math.hypot(
+            p[0] - points[i - 1][0],
+            p[1] - points[i - 1][1],
+          ))
+        : 0,
+    );
+    function at(d) {
+      if (d <= 0) return a;
+      if (d >= length) return b;
+      let i = lengths.findIndex((n) => n >= d);
+      return mix(
+        points[i - 1],
+        points[i],
+        (d - lengths[i - 1]) / (lengths[i] - lengths[i - 1]),
+      );
+    }
+    const steps = Math.ceil(length / 9);
+    return { at, length, steps, duration: steps ? (steps + 1) * 1.45 : 0 };
+  }
+  function gait(track, elapsed) {
+    const { at, length, steps, duration } = track;
+    if (elapsed >= duration)
+      return {
+        position: at(length),
+        running: false,
+        feet: [
+          [0, 0, 0],
+          [0, 0, 0],
+        ],
+        bob: 0,
+        direction: 1,
+      };
+    // One foot stays fixed in world space while the other swings to its next contact.
+    const phase = elapsed / 1.45,
+      n = Math.min(steps, Math.floor(phase)),
+      f = clamp(phase - n),
+      stride = length / steps;
+    const from = at((n - 1) * stride),
+      to = at((n + 1) * stride),
+      support = at(n * stride);
+    const swing = mix(from, to, smooth(f)),
+      height = 2.4 * Math.sin(Math.PI * f);
+    const position = mix(mix(from, support, 0.5), mix(support, to, 0.5), f);
+    const feet = [0, 1].map((i) => {
+      const lifted = i === n % 2,
+        p = lifted ? swing : support;
+      return [p[0] - position[0], p[1] - position[1], lifted ? height : 0];
+    });
+    return {
+      position,
+      running: true,
+      feet,
+      bob: height * 0.32,
+      direction: to[0] < from[0] ? -1 : 1,
+    };
+  }
+  function itinerary(start, z, checking) {
+    const dest = z === 12 ? boardStop : stops[z] || [159, 118];
+    const out = route(start, dest),
+      back = route(dest, boardStop);
+    const workEnd = out.duration + (z === 12 ? 0 : 10);
+    const arrival = workEnd + (checking ? back.duration : 0);
+    return {
+      dest,
+      out,
+      back,
+      workEnd,
+      arrival,
+      duration: arrival + (checking ? 10 : 7),
+    };
+  }
+  function scene(time, trip, z, status, board) {
+    const { dest, workEnd, arrival } = trip;
+    const reach = time - arrival;
+
     const t = Math.floor(time),
       wave = Math.sin(time * 0.58),
       step = Math.round(wave * 2);
@@ -603,7 +690,7 @@
     let offset = Math.max(0, Math.min(active - 3, tasks.length - 5)),
       visible = tasks.slice(offset, offset + 5);
     let row = active - offset,
-      check = checking && time >= 31;
+      check = checking && reach >= 5;
     let total =
       tasks.filter((v) => v.done).length - (checking && !check ? 1 : 0);
     box(102, 6, 116, 55, wood);
@@ -633,36 +720,15 @@
     });
     rect(193, 56, 12, 2, teal);
     rect(178, 56, 10, 2, red);
-    const mark = [98, 33 + row * 7],
-      dest = z === 12 ? mark : stops[z] || [159, 118];
-    function walk(a, b, q) {
-      let f = Math.min(1, Math.max(0, q)),
-        w = f * f * (3 - 2 * f);
-      // Use the aisle next to the board so Sprout never crosses the writing.
-      const point = (v, d, k) => v.map((n, i) => n + (d[i] - n) * k);
-      if ((a[1] < 68 && b[0] > 110) || (b[1] < 68 && a[0] > 110)) {
-        let corner = [96, 85];
-        const length = (v) => Math.hypot(v[0] - corner[0], v[1] - corner[1]);
-        let split = length(a) / (length(a) + length(b));
-        return w < split
-          ? point(a, corner, w / split)
-          : point(corner, b, (w - split) / (1 - split));
-      }
-      return point(a, b, w);
-    }
-    let returning = checking && time >= 18;
-    let goal = returning ? mark : dest;
-    let position = returning
-      ? walk(dest, mark, (time - 18) / 12)
-      : walk(start, dest, time / 11);
-    let running = returning
-      ? z !== 12 && time < 30
-      : time < 11 && start.join() != dest.join();
-    let writing = checking && time >= 30 && time < 35;
-    let facing = writing
-      ? 1
-      : running
-        ? Math.sign(goal[0] - position[0]) || 1
+    const returning = checking && time >= workEnd;
+    const { position, running, feet, bob, direction } = returning
+      ? gait(trip.back, time - workEnd)
+      : gait(trip.out, time);
+    const writing = checking && reach >= 0 && reach < 9;
+    const facing = running
+      ? direction
+      : returning || z === 12
+        ? 1
         : [0, 1, 4, 8, 11].includes(z)
           ? -1
           : 1;
@@ -671,12 +737,20 @@
       path("M" + (x - 11) + " " + (y + 1) + "h22", mint, 1.5);
     }
     group(...position);
-    rect(-9, -1, 18, 2, "#392843");
+    rect(-7, -1, 14, 2, "#583945");
+    // Foot offsets are independent of the pose and facing of the upper body.
+    feet.forEach(([dx, dy, lift], i) => {
+      let x = dx + (i ? 1 : -5);
+      rect(x, dy - 1, 5, 2, "#392843");
+      path(
+        "M" + (i ? 3 : -2) + " -5L" + (x + 2) + " " + (dy - lift - 2),
+        "#28875a",
+        3,
+      );
+      box(x, dy - lift - 4, 5, 4, "#28875a");
+    });
     svg += '<g transform="scale(' + facing + ' 1)">';
-    group(
-      -7,
-      -18 - (running ? Math.abs(Math.sin(time * 0.9)) * 2 : wave * 0.6),
-    );
+    group(-7, -18 - bob);
     const colors = {
       k: ink,
       L: mint,
@@ -695,9 +769,7 @@
         }),
       );
     }
-    let leg = running ? Math.round(3 * Math.sin(time * 0.9)) : 0;
-    box(2 + leg, 13, 5, 5, colors.D);
-    box(9 - leg, 13, 5, 5, colors.D);
+    const leg = running ? Math.round(feet[0][2] - feet[1][2]) : 0;
     sprite(
       3 + Math.round(wave),
       -4,
@@ -712,9 +784,23 @@
     if (t % 31 === 12) rect(7, 5, 7, 1, mint);
     box(-1, 10 + leg, 5, 5, mint);
     if (writing) {
-      path("M12 12L19 " + (9 + step), colors.D, 3);
-      path("M16 11L22 " + (6 + step), ink, 1.5);
-      box(14, 8 + step, 5, 5, mint);
+      // A telescoping marker reaches the selected row from a fixed spot on the floor.
+      const extension = smooth(reach / 3) * (1 - smooth((reach - 6) / 3));
+      const tick = clamp((reach - 3) / 2);
+      const tipX = 109 + 6 * tick,
+        tipY =
+          23 + row * 7 + (tick < 0.33 ? 6 * tick : 2 - 7.5 * (tick - 0.33));
+      const [tx, ty] = mix(
+        [19, 7],
+        [tipX - position[0] + 7, tipY - position[1] + 18],
+        extension,
+      );
+      const rod = "M16 11L" + tx + " " + ty;
+      path(rod, ink, 2);
+      path(rod, "#b8d6d7", 1);
+      rect(tx - 1, ty - 1, 2, 2, "#147459");
+      path("M11 12L16 11", colors.D, 3);
+      box(14, 9, 5, 5, mint);
     } else if (!running && status === "error") {
       text(18, 4, "!", red, 10);
       box(12, 5, 5, 5, mint);
@@ -1095,19 +1181,17 @@
     label: "Idle",
     status: "idle",
   };
-  let focusedEvent;
+  let focusedEvent,
+    duration = 36;
   function draw() {
     let e = historyRows[index] || idle,
       [z, name] = info(e),
-      status = e.demo && frame < 18 ? "run" : e.status;
+      station = e === idle || e.cmd === "Codex turn" ? -1 : z,
+      trip = itinerary(previous, station, board.checking),
+      status = e.demo && frame < trip.workEnd ? "run" : e.status;
+    duration = trip.duration;
     $("floor").textContent = "Repo room";
-    const picture = scene(
-      frame,
-      previous,
-      e === idle || e.cmd === "Codex turn" ? -1 : z,
-      status,
-      board,
-    );
+    const picture = scene(frame, trip, station, status, board);
     currentPoint = picture.position;
     $("room").innerHTML = picture.html;
     $("room").setAttribute(
@@ -1165,7 +1249,7 @@
     previous = currentPoint;
     board = boardFor(historyRows, j);
     index = j;
-    frame = playing ? 0 : 36;
+    frame = playing ? 0 : 100;
 
     $("log").replaceChildren();
     for (
@@ -1290,13 +1374,13 @@
     lastTick = now;
     if (
       source === "Live" &&
-      frame >= 43 &&
+      frame >= duration &&
       historyRows[index]?.status !== "run" &&
       historyRows.length
     )
       return;
     frame += dt / 95;
-    if (frame >= 36 && source !== "Live")
+    if (frame >= duration && source !== "Live")
       show((index + 1) % historyRows.length);
     else draw();
   }

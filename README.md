@@ -2,7 +2,7 @@
 
 Watch a tiny pixel gardener follow your terminal commands. Sprout searches shelves for files, runs tests at a monitor and checks off completed tasks on the whiteboard. The strip above the room shows explicit file paths, line ranges and search scopes. Click an event to inspect the command and exit status.
 
-<img width="720" alt="Sprout moving between the file cabinet, editor and test bench, then checking off tasks on the whiteboard" src="repo-room.gif">
+<img width="720" alt="Sprout moving between the file cabinet, editor and test bench, then checking off tasks on the whiteboard" src="sprout-floor.gif">
 
 **Try it offline** — Open [Repo.html](Repo.html) from a downloaded copy in your browser. The demo needs no installation. Select **Preview an activity** to visit all 12 activities. **Explore system** opens a separate, simulated data-flow walkthrough.
 
@@ -44,7 +44,7 @@ For a single session without a persistent server, use `pipe` instead of `feed`. 
 
 ### Inside the repo room
 
-Walk through a simulated fix in **Demo loop**. Sprout searches the shelves, reads and edits a form, then runs the tests. Watch the last checkbox stay open through a failed test and close after the retry passes.
+Walk through a simulated fix in **Demo loop**. Sprout searches the shelves, reads and edits a form, then runs the tests. Sprout stands on the floor and reaches each checkbox with a telescoping marker. Watch the last checkbox stay open through a failed test and close after the retry passes.
 
 | Workspace | Activities |
 | --- | --- |

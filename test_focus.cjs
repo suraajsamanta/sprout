@@ -3,9 +3,19 @@ const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const html = require("node:fs").readFileSync(__dirname + "/Repo.html", "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
-const { focusFor, parse, boardFor, demo } = require("node:vm").runInNewContext(
+const {
+  focusFor,
+  parse,
+  boardFor,
+  demo,
+  route,
+  gait,
+  itinerary,
+  stops,
+  boardStop,
+} = require("node:vm").runInNewContext(
   script.slice(0, script.indexOf("let focusedEvent")) +
-    ";({focusFor,parse,boardFor,demo})",
+    ";({focusFor,parse,boardFor,demo,route,gait,itinerary,stops,boardStop})",
   { location: { pathname: "" } },
 );
 test("quoted files and shell wrappers", () => {
@@ -90,4 +100,40 @@ test("shell history merges start and end and keeps a failed task open", () => {
 });
 test("empty live sessions start with a blank board", () => {
   assert.equal(boardFor([], 0).tasks.length, 0);
+});
+
+test("all station trips keep one foot planted and clear the furniture", () => {
+  const places = [...stops, boardStop, [159, 118]];
+  for (const a of places)
+    for (const b of places) {
+      const track = route(a, b);
+      const end = gait(track, track.duration);
+      assert.equal(end.position[0], b[0]);
+      assert.equal(end.position[1], b[1]);
+      let contact = null;
+      for (let k = 0; k <= (track.steps + 1) * 12; k++) {
+        const state = gait(track, (k * 1.45) / 12);
+        const foot = state.feet.findIndex((v) => v[2] === 0);
+        assert.ok(foot >= 0);
+        const [x, y] = state.position;
+        assert.ok(x >= 60 && x <= 255 && y >= 70 && y <= 170);
+        assert.ok(!(x < 76 && y > 88 && y < 129), "editor");
+        assert.ok(!(x > 94 && y > 143), "front benches");
+        const px = x + state.feet[foot][0],
+          py = y + state.feet[foot][1];
+        if (contact?.foot === foot)
+          assert.ok(
+            Math.hypot(px - contact.px, py - contact.py) < 1e-6,
+            "stance foot must not slide",
+          );
+        contact = { foot, px, py };
+      }
+    }
+});
+test("checking a task always ends at the same floor position", () => {
+  for (let station = 0; station <= 12; station++) {
+    const trip = itinerary(boardStop, station, true);
+    assert.deepEqual(gait(trip.back, trip.back.duration).position, boardStop);
+    assert.ok(trip.arrival <= trip.duration - 9);
+  }
 });
