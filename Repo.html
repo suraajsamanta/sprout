@@ -1,0 +1,1087 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>Sprout · Repo activity</title>
+<style>
+  body {
+    margin: 0;
+    background: #100e20;
+    color: #fff3d1;
+    font: 16px system-ui;
+  }
+  main {
+    width: min(960px, 96vw);
+    margin: 24px auto;
+  }
+  header,
+  section,
+  footer,
+  form,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  small,
+  p {
+    color: #c5bedc;
+  }
+  form,
+  nav {
+    margin: 15px 0;
+  }
+  button,
+  input {
+    background: #302b4b;
+    color: inherit;
+    font: inherit;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+  }
+  input {
+    flex: 1;
+    min-width: 140px;
+  }
+  button {
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button:hover {
+    outline: 1px solid #a6f450;
+  }
+  form button,
+  .on {
+    background: #a6f450;
+    color: #151329;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  article {
+    background: #211e38;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  section {
+    padding: 15px 20px;
+  }
+  b {
+    font-size: 19px;
+  }
+  code {
+    color: #74e3ab;
+  }
+  p {
+    margin: 5px 0 0;
+    font-size: 15px;
+  }
+  nav button {
+    flex: auto;
+  }
+  #choices button {
+    background: none;
+    color: #c1b9e1;
+    padding: 5px;
+  }
+  #bar {
+    height: 4px;
+    background: #a6f450;
+  }
+</style>
+<style>
+  a {
+    color: #a6f450;
+  }
+  article {
+    margin-top: 16px;
+  }
+  section {
+    min-height: 68px;
+  }
+  code {
+    overflow-wrap: anywhere;
+  }
+  #log {
+    display: grid;
+    gap: 4px;
+    max-height: 190px;
+    overflow: auto;
+  }
+  #log button {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  #log button:first-child {
+    border-left: 4px solid #a6f450;
+  }
+  h3 {
+    font-size: 15px;
+  }
+  footer {
+    margin: 14px 0;
+  }
+</style>
+<style>
+  header strong {
+    color: #a6f450;
+  }
+  #badge {
+    margin-left: auto;
+  }
+  article {
+    position: relative;
+  }
+  #desc {
+    font: 14px monospace;
+    overflow-wrap: anywhere;
+    max-width: min(700px, 90vw);
+    max-height: 72px;
+    overflow: auto;
+  }
+  #log button {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    border-left: 4px solid transparent;
+  }
+  #log button:first-child {
+    border-color: #524f78;
+  }
+  #log button.selected {
+    border-color: #a6f450;
+  }
+  #log span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  #log b {
+    font-size: 14px;
+    width: 135px;
+  }
+  #log small {
+    min-width: 68px;
+    text-align: right;
+  }
+  #log {
+    max-height: 250px;
+  }
+  #log button:hover {
+    background: #413964;
+  }
+  #clock {
+    font: 14px monospace;
+  }
+  #packet {
+    font-weight: 700;
+  }
+  footer {
+    justify-content: flex-start;
+  }
+  #source {
+    margin-left: auto;
+  }
+  #browse {
+    gap: 5px;
+  }
+  #browse button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  #room {
+    line-height: 0;
+  }
+  #notice {
+    color: #ffd574;
+  }
+  button:disabled {
+    opacity: 0.5;
+  }
+  details {
+    margin: 16px 0;
+    color: #c5bedc;
+  }
+  summary {
+    cursor: pointer;
+  }
+  section > div:first-child {
+    max-width: 100%;
+  }
+</style>
+<main>
+  <header>
+    <h1>🌱 Sprout</h1>
+    <strong id="floor"></strong><small id="badge"></small
+    ><a href="SproutRoom.html">Explore system →</a>
+  </header>
+  <article>
+    <div id="room"></div>
+    <section>
+      <div>
+        <b id="title"></b>
+        <p id="desc"></p>
+      </div>
+      <div><code id="packet"></code>　<span id="clock"></span></div>
+    </section>
+  </article>
+  <footer>
+    <button id="pause">Pause</button><button id="next">Next event →</button
+    ><button hidden id="recent">Replay recent</button
+    ><button id="demo">Demo loop</button
+    ><button id="source">Replay JSONL</button
+    ><input id="file" hidden type="file" accept=".jsonl,.json,.txt" />
+  </footer>
+  <p id="notice"></p>
+  <details id="picker">
+    <summary>Preview an activity</summary>
+    <nav id="browse"></nav>
+  </details>
+  <h3>Activity · newest first</h3>
+  <div id="log"></div>
+</main>
+<script>
+  const rooms = [
+    ["Files", "Editor", "Checks", "Git"],
+    ["Network", "Server", "Database", "Deploy"],
+    ["Packages", "Build", "Containers", "Terminal"],
+  ];
+  function scene(t, A, Z, u, mode, floor, action) {
+    let idle = action === "Idle" || action === "Finished",
+      bounce = Math.round(3 * Math.sin(t * 0.45));
+    let C = {
+        L: "A6F450",
+        G: "53C84F",
+        D: "28875A",
+        k: "151329",
+        d: "343151",
+        b: "524F78",
+        v: "918AB8",
+        w: "FFF3D1",
+        s: "63C9FF",
+        a: "3475AD",
+        o: "FF905E",
+        r: "BA5262",
+        g: "74E3AB",
+        h: "329982",
+        y: "FFD574",
+      },
+      g = Array.from({ length: 100 }, () => Array(240).fill("d"));
+    function R(x, y, w, h, c) {
+      for (let j = y; j < y + h; j++)
+        for (let z = x; z < x + w; z++)
+          if (g[j] && z >= 0 && z < 240) g[j][z] = c;
+    }
+    function B(x, y, w, h, c) {
+      R(x, y, w, h, "k");
+      R(x + 1, y + 1, w - 2, h - 2, c);
+    }
+    function S(x, y, s) {
+      s.split("/").forEach((l, j) =>
+        [...l].forEach((c, i) => {
+          if (c != ".") R(x + i, y + j, 1, 1, c);
+        }),
+      );
+    }
+
+    let X = 30 + 60 * A,
+      Y = 30 + 60 * Z,
+      p = Math.min(1, u / 0.32),
+      pos = Math.round(X + (Y - X) * p),
+      color = mode == "error" ? "r" : "g",
+      step = t % 6,
+      run = X != Y && p < 1,
+      dir = Y < X ? -1 : 1;
+    R(0, 0, 240, 100, "k");
+    R(3, 3, 234, 71, "d");
+    for (let i = 0; i < 240; i += 15) {
+      R(i, 4, 1, 67, "b");
+      R(i + 3, 21, 2, 1, "b");
+    }
+    for (let i = 0; i < 4; i++) {
+      let j = 60 * i;
+      R(j + 3, 4, 54, 9, "k");
+      R(j + 4, 13, 52, 1, Z == i ? "L" : "b");
+      R(j + 13, 16, 34, 2, "k");
+      R(j + 15, 17, 30, 1, Z == i ? "w" : "v");
+      if (Z == i)
+        for (let l = 0; l < 38; l++)
+          R(
+            j + 14 - Math.floor(l / 4),
+            18 + l,
+            32 + 2 * Math.floor(l / 4),
+            1,
+            "b",
+          );
+    }
+    for (let i of [1, 59, 119, 179, 237]) {
+      R(i, 3, 3, 68, "k");
+      R(i + 1, 15, 1, 46, "v");
+      for (let j of [21, 51]) R(i, j, 3, 3, "b");
+    }
+    R(3, 57, 234, 3, "k");
+    R(3, 57, 234, 1, "v");
+    R(3, 73, 234, 24, "b");
+    for (let j = 74; j < 98; j += 8) {
+      R(3, j, 234, 1, "d");
+      for (let i = j % 16; i < 237; i += 16) R(i, j, 1, 8, "d");
+    }
+    for (let i = 30; i < 240; i += 60) {
+      B(i - 3, 56, 7, 13, "b");
+      R(i, 57, 1, 12, i == Y || i == X ? color : "v");
+    }
+    B(27, 63, 187, 7, "b");
+    R(28, 65, 185, 3, "k");
+    if (X != Y) {
+      R(Math.min(X, Y), 66, Math.abs(X - Y), 1, color);
+      for (let j = Math.min(X, Y) + 10; j < Math.max(X, Y); j += 12)
+        for (let k = -2; k <= 2; k++)
+          R(j - dir * Math.abs(k), 66 + k, 1, 1, "w");
+    }
+    for (let j = 30; j < 240; j += 60) {
+      B(j - 3, 63, 7, 7, "v");
+      R(j - 1, 65, 3, 3, j == Y ? color : "d");
+    }
+    B(pos - 4, 62, 9, 9, color);
+    R(pos - 2, 64, 5, 5, "w");
+    R(pos - 1, 65, 3, 3, color);
+
+    for (let x of [30, 90, 150, 210]) {
+      B(x - 23, 53, 46, 4, "o");
+      B(x - 20, 55, 5, 3, "r");
+      B(x + 15, 55, 5, 3, "r");
+    }
+    if (floor === 1) {
+      // desk
+      B(8, 50, 43, 4, "o");
+      for (let i of [10, 46]) B(i, 54, 4, 4, "r");
+      B(14, 26, 32, 21, "v");
+      R(16, 28, 28, 16, "k");
+      R(16, 28, 28, 3, "a");
+      for (let i of [17, 19, 21]) R(i, 29, 1, 1, "w");
+      R(19, 33, 12, 2, "s");
+      R(19, 37, 22, 1, "v");
+      R(19, 39, 16, 1, "v");
+      R(19, 41, 8, 2, "g");
+      if (Z == 0) S(26 + step, 38, "w..../ww.../www../wwww./.ww../..ww.");
+      R(27, 47, 6, 3, "v");
+      R(22, 49, 16, 1, "k");
+      S(
+        6,
+        39,
+        "g..g..g/hg.g.gg/.hgggh./...h.../kkkkkkk/.koook./.koook./.koook./.kkkkk.",
+      );
+      // rack
+      B(73, 23, 34, 34, "v");
+      for (let j = 0; j < 4; j++) {
+        let y = 25 + 8 * j;
+        B(75, y, 30, 7, "d");
+        for (let i = 0; i < 6; i++) R(77 + 2 * i, y + 2, 1, 3, "k");
+        for (let i = 0; i < 3; i++)
+          R(
+            93 + i * 4,
+            y + 2,
+            2,
+            2,
+            (t + j + i) % (Z == 1 ? 3 : 9) < 2 ? "g" : "b",
+          );
+      }
+      for (let j of [69, 109]) {
+        R(j, 33, 2, 21, "a");
+        R(j, 36 + (t % 15), 2, 3, "s");
+      }
+      // database
+      for (let j of [43, 34, 25]) {
+        B(133, j, 34, 13, "a");
+        R(135, j + 12, 30, 2, "k");
+        R(136, j + 11, 28, 2, "a");
+        R(135, j + 2, 3, 8, "s");
+        R(139, j + 9, 23, 1, "d");
+        R(157, j + 5, 5, 2, Z == 2 ? "L" : "s");
+      }
+      R(135, 23, 30, 5, "k");
+      R(138, 22, 24, 7, "k");
+      R(136, 24, 28, 3, "s");
+      R(139, 23, 22, 5, "s");
+      R(141, 24, 15, 1, "w");
+      if (Z == 2)
+        for (let j = 0; j < 3; j++)
+          R(141, 31 + j * 9, 4 + ((t + j * 4) % 11), 1, "w");
+      // launch pad
+      B(189, 53, 42, 4, "v");
+      B(193, 50, 34, 4, "b");
+      let lift = Z == 3 ? Math.round(7 * Math.abs(Math.sin(t * 0.08))) : 0;
+      for (let j = -3; j <= 3; j++)
+        R(
+          210 + j,
+          43 - lift,
+          1,
+          4 + ((j + t + 6) % 4) + lift,
+          Z == 3 ? (j % 2 ? "y" : "o") : "b",
+        );
+      S(
+        202,
+        25 - lift,
+        ".......oo......./......oyyo....../.....oryyro...../....orwwwwro..../....wwwwwwww..../...wwwwwwwwwv.../...wwwkkkkwwv.../...wwkssssk wv.../...wwksasskwv.../...wwkassskwv.../...wwwkkkkwwv.../...wwwwwwwwwv.../..owwwwwwwwwvo../.orwwwwwwwwwvro./orrwwwwwwwwwvrro/orrvvvvvvvvvvrro/or..kkkkkkkk..ro/o...bbbbbbbb...o".replaceAll(
+          " ",
+          "",
+        ),
+      );
+      for (let j of [190, 227]) {
+        R(j, 33, 3, 17, "v");
+        R(j, 32, 3, 2, t % 6 < 3 ? "o" : "r");
+      }
+
+      if (Z === 0)
+        for (let j = 0; j < 3; j++)
+          R(46 + ((t + 5 * j) % 17), 30 + j * 4, 4, 2, "s");
+      if (Z === 2)
+        for (let j = 0; j < 4; j++)
+          R(136 + ((t + 6 * j) % 26), 29 + j * 7, 3, 2, "L");
+    } else if (floor === 2) {
+      for (let x of [30, 90, 150, 210]) {
+        B(x - 23, 53, 46, 4, "o");
+        R(x - 19, 56, 38, 2, "r");
+      }
+      function box(x, y) {
+        B(x, y, 15, 13, "o");
+        R(x + 1, y + 1, 13, 3, "y");
+        R(x + 6, y + 1, 3, 5, "w");
+        R(x + 2, y + 8, 5, 2, "r");
+      }
+      box(14, 40);
+      box(31, 40);
+      box(22, Z == 0 ? 23 + bounce : 27);
+      for (let j = 0; j < 3; j++) {
+        let x = 78 + j * 12;
+        B(x - 5, 26, 9, 25, "v");
+        R(x - 3, 28, 5, 19, "k");
+        R(x - 3, 45 - (Z == 1 ? (t + 5 * j) % 15 : 6), 5, 3, "o");
+      }
+      for (let j = 0; j < 2; j++) {
+        let x = 84 + 14 * j;
+        for (let k = 0; k < 8; k++) {
+          let a = k * 0.785 + (Z == 1 ? t * 0.25 : 0);
+          B(
+            x + Math.round(6 * Math.cos(a)) - 2,
+            44 + Math.round(6 * Math.sin(a)) - 2,
+            5,
+            5,
+            "y",
+          );
+        }
+        B(x - 4, 40, 9, 9, "o");
+        R(x - 1, 43, 3, 3, "k");
+      }
+      for (let j = 0; j < 3; j++) {
+        let x = 130 + (j == 2 ? 10 : j * 21),
+          y = j == 2 ? 27 + (Z == 2 ? bounce : 0) : 41;
+        B(x, y, 20, 12, ["s", "a", "g"][j]);
+        for (let k = 3; k < 19; k += 4) R(x + k, y + 2, 1, 8, "k");
+      }
+      B(188, 23, 44, 28, "v");
+      R(190, 26, 40, 23, "k");
+      S(193, 29, "g.../.g../..g./.g../g...");
+      for (let j = 0; j < 4; j++)
+        R(
+          199,
+          30 + 4 * j,
+          4 + (Z == 3 ? (t + 9 * j) % 23 : 10),
+          1,
+          ["w", "s", "v", "g"][j],
+        );
+      if (t % 8 < 5) R(194, 45, 4, 2, "L");
+    } else {
+      for (let j = 0; j < 3; j++) {
+        let x = 10 + j * 6,
+          y = 24 + j * 6;
+        B(x, y, 11, 5, "y");
+        B(x, y + 3, 28, 13, "o");
+        R(x + 3, y + 5, 22, 5, "w");
+        B(x - 1, y + 8, 29, 9, "y");
+        R(x + 9, y + 11, 9, 2, "r");
+      }
+      let q = Z === 0 ? Math.round(5 * Math.sin(t * 0.4)) : 0;
+      S(
+        31 + q,
+        28 + Math.round(q / 2),
+        "...kkkkkk.../..kwwwwwwk../.kwsssssswk./kwsssssssswk/kwswwssssswk/kwswsssssswk/kwsssssssswk/.kwsssssswk./..kwwwwwwkkk/...kkkkkkkook/..........kook/...........kook/............kkk",
+      );
+      for (let x of [90, 150]) {
+        B(x - 20, 23, 40, 26, "v");
+        R(x - 18, 25, 36, 21, "k");
+        R(x - 4, 49, 8, 4, "b");
+        R(x - 10, 52, 20, 1, "v");
+        R(x - 18, 25, 36, 3, "b");
+        for (let k = 0; k < 3; k++)
+          R(x - 16 + 3 * k, 26, 2, 1, ["o", "y", "g"][k]);
+      }
+      for (let j = 0; j < 5; j++) {
+        let y = 30 + 3 * j;
+        R(75, y, 2, 1, "v");
+        R(
+          80 + (j % 2) * 3,
+          y,
+          Z == 1 && j == 3 ? 1 + (t % 18) : [12, 17, 9, 17, 11][j],
+          1,
+          ["s", "v", "r", "L", "w"][j],
+        );
+      }
+      if (Z == 1) {
+        let x = 84 + (t % 18);
+        S(x, 32, "......oo/.....oyr/....oyo/...oyo/..oyo/.owo/kwk");
+      }
+      for (let j = 0; j < 3; j++) {
+        let y = 30 + j * 5;
+        R(143, y + 1, 19 - j * 3, 1, "b");
+        if (Z == 2 && mode == "error" && j == 1)
+          S(135, y, "r..r/.rr./.rr./r..r");
+        else if (Z != 2 || mode == "ok" || t % 24 >= j * 8)
+          S(135, y, "...g/g.g./.g..");
+        else R(135 + (t % 4), y, 1, 2, "y");
+      }
+      B(192, 22, 36, 31, "k");
+      R(201, 26, 2, 23, "g");
+      R(217, 27, 2, 10, "s");
+      for (let j = 0; j < 10; j++) R(216 - j, 36 + j, 3, 2, "s");
+      for (let [x, y] of [
+        [202, 27],
+        [202, 36],
+        [202, 46],
+        [218, 28],
+        [218, 36],
+      ]) {
+        B(x - 3, y - 3, 7, 7, "v");
+        R(x - 1, y - 1, 3, 3, Z === 3 && t % 8 < 5 ? "L" : "w");
+      }
+    }
+    let x = pos - 7,
+      y =
+        76 +
+        (run ? [0, -1, -2, -1, 0, 0][step] : Math.round(Math.sin(t * 0.5)));
+    if (!run && mode == "ok" && t < 24)
+      y -= Math.round(5 * Math.abs(Math.sin(t * 0.5)));
+    if (!run && mode == "error") x += t % 2;
+    if (!run && !idle) {
+      for (let j = 0; j < 3; j++) {
+        let v = (t + j * 6) % 18;
+        R(pos + 10 + j * 4, 54 - v, 2, 2, mode == "error" ? "r" : "y");
+      }
+    }
+    function line(x, y, X, Y, c) {
+      let l = Math.max(Math.abs(X - x), Math.abs(Y - y), 1);
+      for (let i = 0; i <= l; i++)
+        R(
+          Math.round(x + ((X - x) * i) / l),
+          Math.round(y + ((Y - y) * i) / l),
+          2,
+          2,
+          c,
+        );
+    }
+    function star(x, y, c) {
+      R(x - 2, y, 5, 1, c);
+      R(x, y - 2, 1, 5, c);
+    }
+
+    let base = g.map((r) => r.slice());
+    R(x - 2, 93, 18, 2, "d");
+
+    if (run) {
+      R(x - 6, 83, 6, 1, "v");
+      R(x - 5 - step, 86, 6, 1, "w");
+      R(x - 3 - step, 89, 3, 1, "v");
+    }
+    let leg = run ? Math.round(3 * Math.sin(step * 1.05)) : 0;
+    for (let j of [-1, 1]) {
+      let l = x + 6 + j * (3 + leg);
+      B(l, y + 13, 5, 5 - (j * leg < 0 ? 2 : 0), "D");
+    }
+    S(
+      x + 3 + (run ? -2 : 0),
+      y - 4,
+      "LLL...GGG/.GLL.GLL./..GGGLG../....G..../....G....",
+    );
+    S(
+      x,
+      y,
+      "....kkkkkkkk.../..kkLLLLLLLLkk./.kLLwwLLLLLLLGk/kLLwLLLLLLLLLGk/kLLLLLLLLLLLLGk/kLLLLLLkkLLLkkk/kGLLLLLkkLLLkkk/kGLLLooLLLLLLLk/.kGGLLLLLkkLLGk/..kGGGGGGGGGGk./..krrrrrrrrrrk./..kGGLLLLLLGk../..kGGLyLLLyGk../..kGGaaaaaaak../...kDaaaaaak.../....kkkkkkk....",
+    );
+    if (t % 29 == 7) R(x + 7, y + 5, 7, 1, "L");
+    S(x - 4, y + 10 + (step > 2 ? 1 : 0), "rrrrrr/.ooorr/rrr...");
+    function hand(X, Y, left = false) {
+      let h = x + (left ? 2 : 11);
+      line(h, y + 11, X, Y, "D");
+      B(X - 1, Y - 1, 5, 5, "L");
+    }
+    if (run) {
+      B(x + 12, y + 5, 9, 10, color);
+      R(x + 14, y + 7, 5, 1, "k");
+      R(x + 14, y + 9, 4, 1, "k");
+      hand(x + 12, y + 11);
+      hand(x, y + 11 + leg, true);
+    } else if (idle || (mode === "ok" && t >= 32)) {
+      hand(x + 12, y + 10);
+      S(x + 15, y + 3, "wwwww/wbbbw/wbbbw/wwwww");
+      R(x + 17, y - (t % 5), 1, 2, "v");
+    } else if (mode === "error") {
+      S(x + 6, y + 6, "kk...kk/......./..kkk..");
+      hand(x + 14, y + 2);
+      S(x + 18, y - 4, "rrr/rrr/rrr/rrr/.../rrr");
+    } else if (mode === "ok" && t < 32) {
+      hand(x - 2, y + 2, true);
+      hand(x + 14, y + 2);
+      star(x + 19, y, "y");
+      star(x - 6, y + step, "L");
+    } else if (floor === 2 && Z === 0) {
+      box(x + 11, y + 5);
+      hand(x + 12, y + 12);
+    } else if (floor === 2 && Z === 1) {
+      line(x + 12, y + 11, x + 17 + bounce, y + 3, "o");
+      B(x + 13 + bounce, y, 10, 5, "v");
+      hand(x + 12, y + 9);
+    } else if (floor === 1 && Z === 3) {
+      B(x + 14, y + 6, 9, 10, "v");
+      B(x + 16, y + 3 + (step % 3), 5, 5, "r");
+      hand(x + 15, y + 3 + (step % 3));
+    } else if (
+      (floor === 1 && Z === 2) ||
+      (floor === 2 && Z === 2) ||
+      (floor === 0 && Z === 3)
+    ) {
+      B(x + 12, y + 5 + bounce, 11, 10, "s");
+      R(x + 14, y + 7 + bounce, 7, 2, "w");
+      hand(x + 13, y + 10 + bounce);
+    } else if ((floor === 2 && Z === 3) || (floor === 1 && Z === 1)) {
+      B(x + 11, y + 7, 14, 9, "b");
+      R(x + 13, y + 9, 9, 1, "g");
+      hand(x + 12 + step, y + 11);
+    } else {
+      hand(x, y + 10, true);
+      if (Z == 0) {
+        S(
+          x + 11,
+          y + 1,
+          "..kkkkk./.ksssss k/ksswwsssk/ksssssssk/.ksssssk/..kkkkkk/......kook/.......kook".replaceAll(
+            " ",
+            "",
+          ),
+        );
+        hand(x + 18, y + 8);
+      } else if (Z == 1) {
+        B(x + 12, y + 5, 11, 12, "w");
+        R(x + 14, y + 8, 6, 1, "a");
+        R(x + 14, y + 11, 5, 1, "h");
+        line(x + 15 + step, y + 10, x + 20 + step, y + 5, "o");
+        hand(x + 16 + step, y + 8);
+      } else {
+        hand(x + 15, y + 4 + (step % 3));
+        star(x + 19, y + (step % 3), mode == "error" ? "r" : "y");
+      }
+    }
+    if (run && dir < 0)
+      for (let j = 71; j < 97; j++) {
+        let row = g[j].slice();
+        for (let k = -12; k <= 26; k++)
+          g[j][x + k] =
+            row[x + 14 - k] != base[j][x + 14 - k]
+              ? row[x + 14 - k]
+              : base[j][x + k];
+      }
+    let paths = {};
+    g.forEach((row, y) => {
+      for (let x = 0; x < 240; ) {
+        let z = x + 1;
+        while (z < 240 && row[z] == row[x]) z++;
+        let c = row[x];
+        paths[c] =
+          (paths[c] || "") +
+          "M" +
+          x +
+          " " +
+          y +
+          "h" +
+          (z - x) +
+          "v1H" +
+          x +
+          "Z";
+        x = z;
+      }
+    });
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 240 100" shape-rendering="crispEdges">' +
+      Object.entries(paths)
+        .map(([c, d]) => '<path fill="#' + C[c] + '" d="' + d + '"/>')
+        .join("") +
+      rooms[floor]
+        .map(
+          (s, i) =>
+            '<text x="' +
+            (30 + 60 * i) +
+            '" y="10" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="4.6" fill="' +
+            (Z == i ? "#A6F450" : "#FFF3D1") +
+            '">' +
+            s +
+            "</text>",
+        )
+        .join("") +
+      "</svg>"
+    );
+  }
+  const $ = (id) => document.getElementById(id);
+  const rules = [
+    [3, "Review changes", /\bgit (?:diff|show|log|status|blame)/],
+    [3, "Commit changes", /\bgit commit/],
+    [
+      3,
+      "Sync branches",
+      /\bgit (push|fetch|pull|merge|rebase|switch|checkout)/,
+    ],
+    [3, "Git activity", /\b(git|gh)\b/],
+    [6, "Run migration", /\b(migrate|migration|migrations|alembic|db push)\b/],
+    [
+      6,
+      "Query database",
+      /\b(psql|mysql|sqlite3|prisma|redis-cli|mongosh|pg_dump)\b/,
+    ],
+    [
+      7,
+      "Deploy release",
+      /\b(deploy|vercel|flyctl|netlify|publish|rollout|terraform apply|kubectl apply)\b/,
+    ],
+    [
+      8,
+      "Install packages",
+      /\b(install|npm ci|add|pip3? install|bundle install|cargo fetch)\b/,
+    ],
+    [
+      2,
+      "Check code",
+      /\b(lint|eslint|ruff|clippy|check|typecheck|tsc|prettier)\b/,
+    ],
+    [
+      2,
+      "Run tests",
+      /\b(test|tests|vitest|pytest|jest|playwright|mocha|rspec|unittest)\b/,
+    ],
+    [
+      9,
+      "Build project",
+      /\b(build|make|cmake|ninja|gcc|clang|compile|webpack|javac|rustc)\b/,
+    ],
+    [10, "Manage containers", /\b(docker|podman|kubectl|helm|k8s|minikube)\b/],
+    [
+      4,
+      "Network request",
+      /\b(curl|wget|http|ping|ssh|scp|dig|nslookup|rsync)\b/,
+    ],
+    [
+      5,
+      "Start service",
+      /\b(dev|serve|server|start|uvicorn|gunicorn|http.server|systemctl)\b/,
+    ],
+    [0, "Search files", /\b(rg|find|grep|fd|ls|tree|ag|pwd)\b/],
+    [0, "Read files", /\b(cat|sed -n|head|tail|less|more|wc|stat|bat)\b/],
+    [1, "Move files", /\b(mv|cp|rename|mkdir|touch|rm|tar|zip|unzip)\b/],
+    [1, "Edit files", /\b(vim|nano|sed|tee|apply_patch|patch|write)\b|[^=]>/],
+  ];
+  function classify(raw) {
+    let s =
+      String(raw)
+        .replace(/^.*?\b(?:zsh|bash|sh|fish)\s+-[il]*c\s+['"]?/, "")
+        .trim()
+        .toLowerCase()
+        .split(/\s*(?:&&|;|\|\|)\s*/)
+        .filter((v) => !v.startsWith("cd "))[0] || "";
+    s = s
+      .replace(/^((sudo|env|command|time)\s+|\w+=\S+\s+)*/, "")
+      .replace(/^(?:\/[^ ]+)*\//, "");
+    if (/^unzip -\w*t/.test(s)) return [2, "Check archive"];
+    if (/^(zsh|bash|sh) -n/.test(s)) return [2, "Check syntax"];
+    if (/^(tar|zip|unzip)\b/.test(s)) return [1, "Archive files"];
+    if (/^(echo|printf|sleep|true|false|date)\b/.test(s))
+      return [11, "Terminal command"];
+    if (/^(rg|grep|find|ls|fd)\b/.test(s)) return [0, "Search files"];
+    if (/^(cat|head|tail|less|sed -n)\b/.test(s)) return [0, "Read files"];
+    if (/^(curl|wget|ping|ssh)\b/.test(s)) return [4, "Network request"];
+    if (/^(mv|cp|rm|mkdir|touch)\b/.test(s)) return [1, "Manage files"];
+    return (rules.find((r) => r[2].test(s)) || [11, "Terminal command"]).slice(
+      0,
+      2,
+    );
+  }
+  let examples = [
+    'rg "submit" src',
+    "cat src/form.ts",
+    "apply_patch src/form.ts",
+    "pnpm install",
+    "npm test",
+    "apply_patch src/form.ts",
+    "pnpm test",
+    "npm run build",
+    "docker compose up",
+    "npm run dev",
+    "curl localhost:3000",
+    "prisma migrate dev",
+    "git diff",
+    'git commit -m "Fix submit"',
+    "vercel deploy",
+    "python3 report.py",
+  ];
+  const demo = examples.map((cmd, j) => ({
+    cmd,
+    status: j === 4 ? "error" : "ok",
+    demo: true,
+  }));
+  let historyRows = [],
+    index = 0,
+    frame = 0,
+    previous = 0,
+    playing = true,
+    source = "",
+    last = "",
+    live = location.pathname.startsWith("/sprout-"),
+    stream = [],
+    ended = false;
+  function parse(e) {
+    let a = e.item || {},
+      cmd = a.command || "",
+      type = e.type,
+      station,
+      label;
+    if (type === "turn.completed" || type === "turn.failed")
+      return {
+        cmd: "Codex turn",
+        station: 11,
+        label: type === "turn.failed" ? "Turn failed" : "Finished",
+        status: type === "turn.failed" ? "error" : "ok",
+      };
+    if (a.type === "file_change") {
+      cmd = (a.changes || []).map((c) => c.path).join(", ");
+      station = 1;
+      label = "Edit files";
+    }
+    if (a.type === "web_search") {
+      cmd = a.query || "Web search";
+      station = 4;
+      label = "Search the web";
+    }
+    if (a.type === "mcp_tool_call") {
+      cmd = [a.server, a.tool].filter(Boolean).join(" · ");
+      station = 11;
+      label = "Tool call";
+    }
+    if (typeof cmd !== "string" || !cmd) return null;
+    return {
+      cmd,
+      station,
+      label,
+      status:
+        a.status === "failed" || (a.exit_code != null && a.exit_code !== 0)
+          ? "error"
+          : type === "item.completed"
+            ? "ok"
+            : "run",
+      exit: a.exit_code,
+      at: e.at,
+      ms: e.ms,
+    };
+  }
+  function info(e) {
+    let [z, name] = classify(e.cmd);
+    return [e.station ?? z, e.label || name];
+  }
+  const idle = {
+    cmd: "Waiting for a command",
+    station: 11,
+    label: "Idle",
+    status: "idle",
+  };
+  function draw() {
+    let e = historyRows[index] || idle,
+      [z, name] = info(e),
+      floor = Math.floor(z / 4),
+      status = e.demo && frame < 24 ? "run" : e.status;
+    $("floor").textContent = ["Code studio", "Server room", "Workshop"][floor];
+    $("room").innerHTML = scene(
+      frame,
+      previous,
+      z % 4,
+      frame / 36,
+      status,
+      floor,
+      name,
+    );
+    $("title").textContent = name;
+    $("desc").textContent = e.cmd;
+    $("packet").textContent =
+      { run: "● Running", ok: "✓ Done", error: "✕ Failed", idle: "○ Ready" }[
+        status
+      ] + (e.exit != null ? " · exit " + e.exit : "");
+    $("packet").style.color =
+      status === "error" ? "#ff905e" : status === "run" ? "#ffd574" : "#a6f450";
+    $("clock").textContent =
+      e.ms != null
+        ? (e.ms / 1000).toFixed(2) + "s"
+        : source === "Live" && e.at && status === "run"
+          ? Math.max(0, Date.now() / 1000 - e.at).toFixed(1) + "s"
+          : "";
+    $("pause").textContent = playing
+      ? "Pause"
+      : source === "Live"
+        ? "Catch up"
+        : "Play";
+    $("badge").textContent =
+      source === "Live"
+        ? ended
+          ? "Stream ended"
+          : "Live · Local CLI"
+        : source === "Demo"
+          ? "Demo · Simulated tasks"
+          : source;
+    $("demo").textContent =
+      live && source !== "Live" ? "Return to live" : "Demo loop";
+  }
+  function show(j) {
+    previous = last === "" ? 0 : Number(last) % 4;
+    index = j;
+    frame = 0;
+    last = String(info(historyRows[j] || idle)[0]);
+    $("log").replaceChildren();
+    for (
+      let k = source === "Live" ? historyRows.length - 1 : j;
+      k >= 0 && k >= (source === "Live" ? historyRows.length - 60 : j - 59);
+      k--
+    ) {
+      let e = historyRows[k],
+        b = document.createElement("button");
+      b.className = k == j ? "selected" : "";
+      for (let [tag, value] of [
+        ["b", info(e)[1]],
+        ["span", e.cmd],
+        [
+          "small",
+          e.demo && j === k
+            ? "Demo"
+            : { run: "Started", error: "Failed", ok: "Done" }[e.status],
+        ],
+      ]) {
+        let n = document.createElement(tag);
+        n.textContent = value;
+        b.append(n);
+      }
+      b.onclick = () => {
+        playing = false;
+        show(k);
+      };
+      $("log").append(b);
+    }
+    draw();
+  }
+  function choose(name, list) {
+    source = name;
+    historyRows = list;
+    playing = true;
+    $("notice").textContent = "";
+    show(name === "Live" ? Math.max(0, list.length - 1) : 0);
+  }
+  $("pause").onclick = () => {
+    playing = !playing;
+    if (playing && source === "Live") show(Math.max(0, stream.length - 1));
+    else draw();
+  };
+  $("next").onclick = () => {
+    if (historyRows.length)
+      show(
+        source === "Live"
+          ? Math.min(index + 1, historyRows.length - 1)
+          : (index + 1) % historyRows.length,
+      );
+  };
+  $("demo").onclick = () =>
+    live && source !== "Live" ? choose("Live", stream) : choose("Demo", demo);
+  $("source").onclick = () => $("file").click();
+  $("file").onchange = async (e) => {
+    let f = e.target.files[0];
+    if (!f) return;
+    let items = (await f.text()).split("\n").flatMap((line) => {
+      try {
+        return [parse(JSON.parse(line))].filter(Boolean);
+      } catch {
+        return [];
+      }
+    });
+    if (items.length) choose("Replay", items);
+    else $("notice").textContent = "No recognized CLI events in this file.";
+  };
+  for (let [j, label] of rooms.flat().entries()) {
+    let b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => {
+      let n = demo.findIndex((e) => info(e)[0] === j);
+      choose("Demo", demo);
+      show(n);
+    };
+    $("browse").append(b);
+  }
+  let offset = 0;
+  async function poll() {
+    try {
+      let r = await fetch("events?from=" + offset);
+      if (!r.ok) throw Error();
+      let data = await r.json();
+      offset = data.cursor ?? offset + data.rows.length;
+      ended = data.done;
+      let before = stream.length;
+      for (let e of data.rows) {
+        let item = parse(e);
+        if (item) stream.push(item);
+      }
+      if (stream.length > before && source === "Live" && playing) {
+        if (stream.length > 1000) stream.splice(0, stream.length - 1000);
+        show(stream.length - 1);
+      }
+      if (!ended) setTimeout(poll, 300);
+      else draw();
+    } catch {
+      $("notice").textContent = "Viewer disconnected. Retrying…";
+      setTimeout(poll, 3000);
+    }
+  }
+  $("recent").hidden = !live;
+  $("recent").onclick = () => {
+    if (stream.length) choose("Recent replay", stream.slice(-24));
+    else $("notice").textContent = "Waiting for the first local event.";
+  };
+  if (live) {
+    choose("Live", stream);
+    poll();
+  } else choose("Demo", demo);
+  setInterval(() => {
+    if (!playing) return;
+    if (
+      source === "Live" &&
+      frame > 42 &&
+      historyRows[index]?.status !== "run" &&
+      historyRows.length
+    ) {
+      if (frame === 43) {
+        frame++;
+        draw();
+      }
+      return;
+    }
+    if (++frame >= 36 && source !== "Live")
+      show((index + 1) % historyRows.length);
+    else draw();
+  }, 95);
+</script>
