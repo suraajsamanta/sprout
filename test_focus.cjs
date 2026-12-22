@@ -88,3 +88,6 @@ test("shell history merges start and end and keeps a failed task open", () => {
   assert.equal(failed.tasks[0].done, false);
   assert.equal(boardFor(rows, 2).tasks[0].done, true);
 });
+test("empty live sessions start with a blank board", () => {
+  assert.equal(boardFor([], 0).tasks.length, 0);
+});

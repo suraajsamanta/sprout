@@ -746,6 +746,8 @@
   }
   // A reported plan takes precedence over inferred task history.
   function boardFor(rows, j) {
+    if (!rows[j])
+      return { title: "RECENT TASKS", tasks: [], active: 0, checking: false };
     const e = rows[j] || idle;
     if (e.demo) {
       const groups = [
