@@ -3,8 +3,9 @@ const { test } = require("node:test"),
   assert = require("node:assert/strict");
 const html = require("node:fs").readFileSync(__dirname + "/Repo.html", "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
-const { focusFor, parse } = require("node:vm").runInNewContext(
-  script.slice(0, script.indexOf("let focusedEvent")) + ";({focusFor,parse})",
+const { focusFor, parse, boardFor, demo } = require("node:vm").runInNewContext(
+  script.slice(0, script.indexOf("let focusedEvent")) +
+    ";({focusFor,parse,boardFor,demo})",
   { location: { pathname: "" } },
 );
 test("quoted files and shell wrappers", () => {
@@ -47,4 +48,43 @@ test("no inferred filename from opaque commands", () => {
     "cat a | grep b",
   ])
     assert.equal(focusFor({ cmd }), null);
+});
+test("failed tests remain unchecked until the retry succeeds", () => {
+  for (const i of [4, 5]) {
+    const board = boardFor(demo, i);
+    assert.equal(board.tasks[4].done, false);
+    assert.equal(board.checking, false);
+  }
+  const board = boardFor(demo, 6);
+  assert.equal(board.tasks[4].done, true);
+  assert.equal(board.checking, true);
+});
+test("an agent task only completes on an explicit plan update", () => {
+  const plan = (completed) =>
+    parse({
+      type: "item.updated",
+      item: {
+        type: "todo_list",
+        items: [
+          { text: "Fix form", completed },
+          { text: "Verify", completed: false },
+        ],
+      },
+    });
+  const rows = [plan(false), { cmd: "git status", status: "ok" }, plan(true)];
+  assert.equal(boardFor(rows, 1).tasks[0].done, false);
+  assert.equal(boardFor(rows, 2).checking, true);
+  assert.equal(boardFor(rows, 2).active, 0);
+  assert.equal(boardFor(rows, 2).tasks[1].done, false);
+});
+test("shell history merges start and end and keeps a failed task open", () => {
+  const rows = ["run", "error", "ok"].map((status) => ({
+    cmd: "npm test",
+    status,
+  }));
+  const failed = boardFor(rows, 1);
+  assert.equal(failed.tasks.length, 1);
+  assert.equal(failed.tasks[0].failed, true);
+  assert.equal(failed.tasks[0].done, false);
+  assert.equal(boardFor(rows, 2).tasks[0].done, true);
 });

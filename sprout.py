@@ -77,11 +77,18 @@ def feed(target):
             "file_change",
             "web_search",
             "mcp_tool_call",
+            "todo_list",
         ) and e.get("type") not in ("turn.completed", "turn.failed"):
             continue
         item = {
             k: a[k] for k in ("type", "status", "exit_code", "server", "tool") if k in a
         }
+        if a.get("type") == "todo_list" and isinstance(a.get("items"), list):
+            item["items"] = [
+                dict(text=redact(v["text"])[:140], completed=v.get("completed") is True)
+                for v in a["items"][:100]
+                if isinstance(v, dict) and isinstance(v.get("text"), str)
+            ]
         if a.get("command"):
             item["command"] = redact(str(a["command"]))
         if a.get("query"):

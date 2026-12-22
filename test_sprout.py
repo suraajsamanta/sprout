@@ -50,3 +50,21 @@ class ViewerTests(unittest.TestCase):
         ), self.assertRaises(SystemExit):
             sprout.run([sys.executable, "-c", "pass # PRIVATE"])
         self.assertNotIn("PRIVATE", str(events))
+
+    def test_todo_updates(self):
+        event = {
+            "type": "item.updated",
+            "item": {
+                "type": "todo_list",
+                "items": [
+                    {"text": "Read form", "completed": True},
+                    {"text": "Test", "completed": False},
+                ],
+            },
+        }
+        result = []
+        with patch.object(sys, "stdin", io.StringIO(json.dumps(event))), patch.object(
+            sprout, "done", False
+        ):
+            sprout.feed(result.append)
+        self.assertEqual(result[0]["item"]["items"], event["item"]["items"])

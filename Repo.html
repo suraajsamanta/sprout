@@ -259,7 +259,7 @@
   </header>
   <article>
     <div id="focus"><strong id="verb"></strong><span id="path"></span></div>
-    <div id="room"></div>
+    <div id="room" role="img"></div>
     <section>
       <div>
         <b id="title"></b>
@@ -289,490 +289,547 @@
     ["Network", "Server", "Database", "Deploy"],
     ["Packages", "Build", "Containers", "Terminal"],
   ];
-  function scene(t, A, Z, u, mode, floor, action) {
-    const phase = t;
-    t = Math.floor(t);
-    let idle = action === "Idle" || action === "Finished",
-      bounce = Math.round(3 * Math.sin(phase * 0.45));
-    let C = {
-        L: "A6F450",
-        G: "53C84F",
-        D: "28875A",
-        k: "151329",
-        d: "343151",
-        b: "524F78",
-        v: "918AB8",
-        w: "FFF3D1",
-        s: "63C9FF",
-        a: "3475AD",
-        o: "FF905E",
-        r: "BA5262",
-        g: "74E3AB",
-        h: "329982",
-        y: "FFD574",
-      },
-      g = Array.from({ length: 100 }, () => Array(240).fill("d"));
-    function R(x, y, w, h, c) {
-      for (let j = y; j < y + h; j++)
-        for (let z = x; z < x + w; z++)
-          if (g[j] && z >= 0 && z < 240) g[j][z] = c;
+  // World coordinates are in pixel-art units. Walk points sit on the open floor.
+  const stops = [
+    [63, 74],
+    [82, 116],
+    [130, 140],
+    [246, 72],
+    [82, 116],
+    [260, 116],
+    [260, 116],
+    [246, 72],
+    [65, 168],
+    [220, 141],
+    [220, 141],
+    [82, 116],
+  ];
+  const escapeText = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  function scene(time, start, z, status, board) {
+    const t = Math.floor(time),
+      wave = Math.sin(time * 0.58),
+      step = Math.round(wave * 2);
+    const ink = "#17172e",
+      wood = "#a55c49",
+      top = "#f6b466",
+      paper = "#fff6dc",
+      mint = "#a6f450",
+      blue = "#89dafa",
+      red = "#ff8164",
+      teal = "#39b292";
+    let svg = "";
+    function rect(x, y, w, h, c) {
+      svg +=
+        '<rect x="' +
+        x +
+        '" y="' +
+        y +
+        '" width="' +
+        w +
+        '" height="' +
+        h +
+        '" fill="' +
+        c +
+        '"/>';
     }
-    function B(x, y, w, h, c) {
-      R(x, y, w, h, "k");
-      R(x + 1, y + 1, w - 2, h - 2, c);
+    function box(x, y, w, h, c, b = ink) {
+      rect(x, y, w, h, b);
+      rect(x + 1, y + 1, w - 2, h - 2, c);
     }
-    function S(x, y, s) {
+    function path(d, c, width = 1) {
+      svg +=
+        '<path d="' +
+        d +
+        '" fill="none" stroke="' +
+        c +
+        '" stroke-width="' +
+        width +
+        '"/>';
+    }
+    function text(x, y, v, c = paper, size = 5, anchor = "middle") {
+      svg +=
+        '<text x="' +
+        x +
+        '" y="' +
+        y +
+        '" text-anchor="' +
+        anchor +
+        '" fill="' +
+        c +
+        '" font-family="Arial,sans-serif" font-size="' +
+        size +
+        '" font-weight="bold">' +
+        escapeText(v) +
+        "</text>";
+    }
+    function group(x, y) {
+      svg += '<g transform="translate(' + x + " " + y + ')">';
+    }
+    function end() {
+      svg += "</g>";
+    }
+    function plant(x, y) {
+      group(x, y);
+      box(1, 10, 10, 8, wood);
+      box(0, 9, 12, 4, top);
+      for (let [a, b] of [
+        [0, 3],
+        [7, 1],
+        [4, 0],
+        [2, 6],
+        [8, 5],
+      ]) {
+        rect(a, b, 4, 5, "#196659");
+        rect(a + 1, b, 3, 3, "#69c867");
+      }
+      end();
+    }
+    function desk(x, y, w) {
+      rect(x - 2, y + 6, w + 4, 10, "#452e43");
+      box(x, y, w, 14, wood);
+      box(x - 1, y, w + 2, 8, top);
+      rect(x + 1, y + 1, w - 2, 1, "#ffe097");
+      for (let i of [x + 2, x + w - 8]) box(i, y + 8, 6, 7, "#76404a");
+    }
+    function tag(x, y, label, ids, w) {
+      let on = ids.includes(z);
+      box(
+        x - w / 2,
+        y,
+        w,
+        9,
+        on ? (status === "error" ? red : mint) : "#312942",
+      );
+      text(x, y + 6.5, label, on ? ink : paper, 5);
+    }
+    function screen(x, y, kind) {
+      group(x, y);
+      box(11, 17, 7, 5, "#79799e");
+      rect(7, 21, 15, 2, ink);
+      box(0, 0, 29, 19, "#9387ad");
+      rect(2, 2, 25, 15, ink);
+      for (let i = 0; i < 3; i++) {
+        let h = 4 + i * 4;
+        if (kind === "test") {
+          if (status === "error" && z === 2 && i === 1)
+            path("M4 " + h + "l3 3m0 -3l-3 3", red);
+          else if (z !== 2 || status === "ok" || i * 6 < t % 20)
+            path("M4 " + (h + 1) + "l1 1 2 -2", teal);
+          rect(10, h, 11 - i, 1.5, "#908fb6");
+        } else {
+          rect(
+            4 + i * 2,
+            h,
+            kind === "term" ? 5 + ((t + i * 5) % 12) : [12, 16, 8][i],
+            1.5,
+            [blue, "#ed98b7", mint][i],
+          );
+        }
+      }
+      if (t % 8 < 4) rect(17, 13, 2, 2, paper);
+      end();
+    }
+    // The back wall and the floor have separate perspective cues.
+    rect(0, 0, 320, 196, ink);
+    rect(4, 4, 312, 58, "#514461");
+    for (let x = 5; x < 315; x += 12) {
+      rect(x, 6, 1, 50, "#453953");
+      rect(x + 1, 6, 1, 50, "#5c4c69");
+    }
+    rect(5, 53, 310, 8, "#32253e");
+    rect(5, 53, 310, 2, wood);
+    rect(5, 61, 310, 131, "#8b5252");
+    for (let j = 0; j < 16; j++)
+      for (let x = 5 + (j % 2 ? 0 : -17); x < 315; x += 34) {
+        let a = Math.max(x, 5),
+          w = Math.min(x + 33, 315) - a,
+          b = 62 + j * 8;
+        rect(
+          a,
+          b,
+          w,
+          7,
+          ["#b36b52", "#af6553", "#a96052"][Math.abs(x + j * 3) % 3],
+        );
+        rect(a, b, w, 1, "#cc8057");
+        rect(a + 3, b + 4, Math.min(8, w - 3), 1, "#975354");
+      }
+    for (let x of [4, 312]) {
+      rect(x, 4, 4, 188, "#37243a");
+      rect(x + 1, 5, 1, 186, wood);
+    }
+    for (let x of [59, 221]) {
+      group(x, 12);
+      box(0, 0, 36, 33, "#996255");
+      rect(3, 3, 30, 26, "#6182ba");
+      for (let i = 0; i < 16; i++)
+        rect(3 + i * 2, 16 + (i % 4), 2, 13 - (i % 4), "#494e82");
+      for (let i = 0; i < 9; i++)
+        rect(5 + ((i * 13) % 26), 5 + (i % 7), 1, 1, paper);
+      rect(23, 6, 6, 6, "#ffdf9a");
+      rect(26, 5, 4, 5, "#6182ba");
+      for (let i = 0; i < 6; i++) {
+        let y = 21 + (i % 3);
+        rect(3 + 5 * i, y, 5, 29 - y, "#234354");
+        rect(4 + 5 * i, y + 2, 2, 1, top);
+      }
+      rect(17, 2, 2, 27, ink);
+      rect(2, 15, 32, 2, ink);
+      box(-2, 30, 40, 4, top);
+      end();
+    }
+    for (let x of [12, 298]) plant(x, 3);
+    // Woven rug and the central branch emblem
+    for (let i = 0; i < 17; i++)
+      for (let x of [96, 220]) rect(x, 81 + i * 3, 4, 1, "#ebbc86");
+    box(99, 78, 122, 55, "#297276", "#743f48");
+    box(101, 80, 118, 51, "#286269", "#f0bc7e");
+    box(105, 84, 110, 43, "#254e5e", "#54a097");
+    for (let x of [109, 204])
+      for (let y of [88, 117]) path("M" + x + " " + y + "h5v5h-5z", "#60a49b");
+    path("M155 96v19m0 -7q10 0 10 -8", "#589593", 2);
+    for (let [x, y] of [
+      [155, 96],
+      [155, 115],
+      [165, 99],
+    ])
+      box(x - 3, y - 3, 7, 7, "#254e5e", "#74afa0");
+    // Filing cabinet
+    box(12, 19, 41, 48, wood);
+    rect(14, 21, 37, 42, "#402a3e");
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 7; j++) {
+        let x = 15 + 5 * j,
+          y = 23 + 12 * i + (j % 3);
+        rect(
+          x,
+          y,
+          4,
+          33 + 12 * i - y,
+          [blue, wood, top, teal, red][(i + j) % 5],
+        );
+        rect(x, y + 2, 4, 1, paper);
+      }
+      rect(13, 33 + i * 12, 39, 2, top);
+    }
+    for (let i = 0; i < 2; i++) {
+      box(14 + 18 * i, 48, 18, 15, "#c0784e");
+      rect(20 + 18 * i, 51, 6, 2, paper);
+    }
+    tag(33, 65, "Files", [0], 31);
+    plant(68, 39);
+    // Coding desk
+    desk(13, 104, 55);
+    screen(25, 85, z === 11 ? "term" : "edit");
+    plant(12, 91);
+    box(30, 108, 20, 4, "#c2bdd0");
+    for (let x = 32; x < 49; x += 3) rect(x, 109, 1, 2, "#736381");
+    box(57, 100, 6, 7, red);
+    rect(58, 101, 4, 2, ink);
+    tag(
+      40,
+      118,
+      z === 4 ? "Network" : z === 11 ? "Terminal" : "Editor",
+      [1, 4, 11],
+      40,
+    );
+    // Git graph and deployment pad
+    box(264, 16, 42, 32, "#29314a");
+    path("M276 21v21m0 -4l15 -9v-7", blue, 2);
+    for (let [x, y] of [
+      [276, 22],
+      [276, 31],
+      [276, 41],
+      [291, 22],
+      [291, 29],
+    ])
+      box(x - 2, y - 2, 5, 5, top);
+    desk(263, 53, 44);
+    if (z === 7) {
+      let h = 48 - Math.min(20, Math.floor(time));
+      box(281, h - 11, 9, 13, paper);
+      rect(283, h - 13, 5, 4, red);
+      rect(284, h - 8, 3, 3, blue);
+      rect(283, h + 2, 5, 5 + step, top);
+    } else {
+      box(275, 48, 20, 7, "#9b8cb6");
+      rect(278, 50, 13, 2, teal);
+    }
+    tag(285, 66, z === 7 ? "Deploy" : "Git", [3, 7], 34);
+    // Services and database
+    box(275, 87, 34, 39, "#777398");
+    for (let i = 0; i < 4; i++) {
+      box(277, 89 + i * 9, 30, 8, "#35304c");
+      for (let j = 0; j < 4; j++) rect(280 + 3 * j, 91 + i * 9, 1, 4, ink);
+      rect(301, 92 + i * 9, 3, 2, (t + i) % 6 < 3 ? mint : teal);
+    }
+    for (let j = 0; j < 3; j++) {
+      box(267, 117 - j * 6, 16, 8, "#457fba");
+      rect(269, 118 - j * 6, 12, 2, blue);
+    }
+    tag(287, 126, z === 6 ? "Database" : "Server", [5, 6], 42);
+    // Receiving, test bench and build tools
+    for (let [x, y] of [
+      [14, 158],
+      [35, 158],
+      [25, 142],
+    ]) {
+      box(x, y, 20, 17, "#c28353");
+      rect(x + 1, y + 1, 18, 4, top);
+      rect(x + 8, y + 1, 4, 9, paper);
+      rect(x + 3, y + 12, 5, 2, wood);
+    }
+    tag(34, 175, "Packages", [8], 43);
+    desk(103, 163, 57);
+    screen(114, 145, "test");
+    box(147, 156, 6, 9, "#9e97b3");
+    rect(148, 158, 4, 3, status === "error" ? red : mint);
+    tag(131, 177, "Tests", [2], 34);
+    desk(193, 163, 56);
+    for (let j = 0; j < 3; j++) {
+      let x = 198 + j * 15;
+      box(x, 149, 13, 16, ["#5379af", "#4b959a", wood][j]);
+      for (let i = 0; i < 3; i++) rect(x + 3 + i * 3, 152, 1, 10, ink);
+    }
+    tag(221, 177, z === 10 ? "Containers" : "Build", [9, 10], 50);
+    plant(288, 162);
+    plant(275, 166);
+    // The board scrolls to the latest updated row.
+    const { tasks, title, active, checking } = board;
+    let offset = Math.max(0, Math.min(active - 3, tasks.length - 5)),
+      visible = tasks.slice(offset, offset + 5);
+    let row = active - offset,
+      check = checking && time >= 31;
+    let total =
+      tasks.filter((v) => v.done).length - (checking && !check ? 1 : 0);
+    box(102, 6, 116, 55, wood);
+    box(104, 8, 112, 51, "#fff9df");
+    text(109, 16, title, ink, 5.6, "start");
+    text(210, 16, total + " / " + tasks.length, "#29685c", 5.2, "end");
+    rect(108, 18, 103, 1, "#cfbe9e");
+    if (!tasks.length) text(160, 38, "Waiting for work", ink, 5);
+    visible.forEach((task, i) => {
+      const y = 21 + i * 7,
+        done = task.done && (i !== row || !checking || check);
+      if (i === row)
+        rect(
+          107,
+          y - 1,
+          105,
+          7,
+          done ? "#c0ebba" : task.failed ? "#ffc9ae" : "#ffe69a",
+        );
+      box(109, y, 5, 5, "#fff9df", "#6f7063");
+      if (done) path("M109 " + (y + 2) + "l2 2 4 -5", "#147459", 1.5);
+      let str =
+        task.text.length > 31 ? task.text.slice(0, 29) + "…" : task.text;
+      svg += '<svg x="116" y="' + (y - 1) + '" width="96" height="7">';
+      text(1, 5.5, str, done ? "#266451" : ink, 4.95, "start");
+      svg += "</svg>";
+    });
+    rect(193, 56, 12, 2, teal);
+    rect(178, 56, 10, 2, red);
+    const mark = [98, 33 + row * 7],
+      dest = z === 12 ? mark : stops[z] || [159, 118];
+    function walk(a, b, q) {
+      let f = Math.min(1, Math.max(0, q)),
+        w = f * f * (3 - 2 * f);
+      // Use the aisle next to the board so Sprout never crosses the writing.
+      const point = (v, d, k) => v.map((n, i) => n + (d[i] - n) * k);
+      if ((a[1] < 68 && b[0] > 110) || (b[1] < 68 && a[0] > 110)) {
+        let corner = [96, 85];
+        const length = (v) => Math.hypot(v[0] - corner[0], v[1] - corner[1]);
+        let split = length(a) / (length(a) + length(b));
+        return w < split
+          ? point(a, corner, w / split)
+          : point(corner, b, (w - split) / (1 - split));
+      }
+      return point(a, b, w);
+    }
+    let returning = checking && time >= 18;
+    let goal = returning ? mark : dest;
+    let position = returning
+      ? walk(dest, mark, (time - 18) / 12)
+      : walk(start, dest, time / 11);
+    let running = returning
+      ? z !== 12 && time < 30
+      : time < 11 && start.join() != dest.join();
+    let writing = checking && time >= 30 && time < 35;
+    let facing = writing
+      ? 1
+      : running
+        ? Math.sign(goal[0] - position[0]) || 1
+        : [0, 1, 4, 8, 11].includes(z)
+          ? -1
+          : 1;
+    if (z >= 0 && z < 12 && !returning) {
+      let [x, y] = dest;
+      path("M" + (x - 11) + " " + (y + 1) + "h22", mint, 1.5);
+    }
+    group(...position);
+    rect(-9, -1, 18, 2, "#392843");
+    svg += '<g transform="scale(' + facing + ' 1)">';
+    group(
+      -7,
+      -18 - (running ? Math.abs(Math.sin(time * 0.9)) * 2 : wave * 0.6),
+    );
+    const colors = {
+      k: ink,
+      L: mint,
+      G: "#53c84f",
+      D: "#28875a",
+      w: paper,
+      o: red,
+      r: "#ca4850",
+      a: "#387d9d",
+      y: top,
+    };
+    function sprite(x, y, s) {
       s.split("/").forEach((l, j) =>
         [...l].forEach((c, i) => {
-          if (c != ".") R(x + i, y + j, 1, 1, c);
+          if (colors[c]) rect(x + i, y + j, 1, 1, colors[c]);
         }),
       );
     }
-
-    let X = 30 + 60 * A,
-      Y = 30 + 60 * Z,
-      progress = Math.min(1, u / (0.24 + Math.abs(A - Z) * 0.055)),
-      p = progress * progress * (3 - 2 * progress),
-      pos = Math.round(X + (Y - X) * p),
-      color = mode == "error" ? "r" : "g",
-      step = t % 6,
-      run = X != Y && p < 1,
-      dir = Y < X ? -1 : 1;
-    R(0, 0, 240, 100, "k");
-    R(3, 3, 234, 71, "d");
-    for (let i = 0; i < 240; i += 15) {
-      R(i, 4, 1, 67, "b");
-      R(i + 3, 21, 2, 1, "b");
-    }
-    for (let i = 0; i < 4; i++) {
-      let j = 60 * i;
-      R(j + 3, 4, 54, 9, "k");
-      R(j + 4, 13, 52, 1, Z == i ? "L" : "b");
-      R(j + 13, 16, 34, 2, "k");
-      R(j + 15, 17, 30, 1, Z == i ? "w" : "v");
-      if (Z == i)
-        for (let l = 0; l < 38; l++)
-          R(
-            j + 14 - Math.floor(l / 4),
-            18 + l,
-            32 + 2 * Math.floor(l / 4),
-            1,
-            "b",
-          );
-    }
-    for (let i of [1, 59, 119, 179, 237]) {
-      R(i, 3, 3, 68, "k");
-      R(i + 1, 15, 1, 46, "v");
-      for (let j of [21, 51]) R(i, j, 3, 3, "b");
-    }
-    R(3, 57, 234, 3, "k");
-    R(3, 57, 234, 1, "v");
-    R(3, 73, 234, 24, "b");
-    for (let j = 74; j < 98; j += 8) {
-      R(3, j, 234, 1, "d");
-      for (let i = j % 16; i < 237; i += 16) R(i, j, 1, 8, "d");
-    }
-    for (let i = 30; i < 240; i += 60) {
-      B(i - 3, 56, 7, 13, "b");
-      R(i, 57, 1, 12, i == Y || i == X ? color : "v");
-    }
-    B(27, 63, 187, 7, "b");
-    R(28, 65, 185, 3, "k");
-    if (X != Y) {
-      R(Math.min(X, Y), 66, Math.abs(X - Y), 1, color);
-      for (let j = Math.min(X, Y) + 10; j < Math.max(X, Y); j += 12)
-        for (let k = -2; k <= 2; k++)
-          R(j - dir * Math.abs(k), 66 + k, 1, 1, "w");
-    }
-    for (let j = 30; j < 240; j += 60) {
-      B(j - 3, 63, 7, 7, "v");
-      R(j - 1, 65, 3, 3, j == Y ? color : "d");
-    }
-    B(pos - 4, 62, 9, 9, color);
-    R(pos - 2, 64, 5, 5, "w");
-    R(pos - 1, 65, 3, 3, color);
-
-    for (let x of [30, 90, 150, 210]) {
-      B(x - 23, 53, 46, 4, "o");
-      B(x - 20, 55, 5, 3, "r");
-      B(x + 15, 55, 5, 3, "r");
-    }
-    if (floor === 1) {
-      // desk
-      B(8, 50, 43, 4, "o");
-      for (let i of [10, 46]) B(i, 54, 4, 4, "r");
-      B(14, 26, 32, 21, "v");
-      R(16, 28, 28, 16, "k");
-      R(16, 28, 28, 3, "a");
-      for (let i of [17, 19, 21]) R(i, 29, 1, 1, "w");
-      R(19, 33, 12, 2, "s");
-      R(19, 37, 22, 1, "v");
-      R(19, 39, 16, 1, "v");
-      R(19, 41, 8, 2, "g");
-      if (Z == 0) S(26 + step, 38, "w..../ww.../www../wwww./.ww../..ww.");
-      R(27, 47, 6, 3, "v");
-      R(22, 49, 16, 1, "k");
-      S(
-        6,
-        39,
-        "g..g..g/hg.g.gg/.hgggh./...h.../kkkkkkk/.koook./.koook./.koook./.kkkkk.",
-      );
-      // rack
-      B(73, 23, 34, 34, "v");
-      for (let j = 0; j < 4; j++) {
-        let y = 25 + 8 * j;
-        B(75, y, 30, 7, "d");
-        for (let i = 0; i < 6; i++) R(77 + 2 * i, y + 2, 1, 3, "k");
-        for (let i = 0; i < 3; i++)
-          R(
-            93 + i * 4,
-            y + 2,
-            2,
-            2,
-            (t + j + i) % (Z == 1 ? 3 : 9) < 2 ? "g" : "b",
-          );
-      }
-      for (let j of [69, 109]) {
-        R(j, 33, 2, 21, "a");
-        R(j, 36 + (t % 15), 2, 3, "s");
-      }
-      // database
-      for (let j of [43, 34, 25]) {
-        B(133, j, 34, 13, "a");
-        R(135, j + 12, 30, 2, "k");
-        R(136, j + 11, 28, 2, "a");
-        R(135, j + 2, 3, 8, "s");
-        R(139, j + 9, 23, 1, "d");
-        R(157, j + 5, 5, 2, Z == 2 ? "L" : "s");
-      }
-      R(135, 23, 30, 5, "k");
-      R(138, 22, 24, 7, "k");
-      R(136, 24, 28, 3, "s");
-      R(139, 23, 22, 5, "s");
-      R(141, 24, 15, 1, "w");
-      if (Z == 2)
-        for (let j = 0; j < 3; j++)
-          R(141, 31 + j * 9, 4 + ((t + j * 4) % 11), 1, "w");
-      // launch pad
-      B(189, 53, 42, 4, "v");
-      B(193, 50, 34, 4, "b");
-      let lift = Z == 3 ? Math.round(7 * Math.abs(Math.sin(phase * 0.08))) : 0;
-      for (let j = -3; j <= 3; j++)
-        R(
-          210 + j,
-          43 - lift,
-          1,
-          4 + ((j + t + 6) % 4) + lift,
-          Z == 3 ? (j % 2 ? "y" : "o") : "b",
-        );
-      S(
-        202,
-        25 - lift,
-        ".......oo......./......oyyo....../.....oryyro...../....orwwwwro..../....wwwwwwww..../...wwwwwwwwwv.../...wwwkkkkwwv.../...wwkssssk wv.../...wwksasskwv.../...wwkassskwv.../...wwwkkkkwwv.../...wwwwwwwwwv.../..owwwwwwwwwvo../.orwwwwwwwwwvro./orrwwwwwwwwwvrro/orrvvvvvvvvvvrro/or..kkkkkkkk..ro/o...bbbbbbbb...o".replaceAll(
-          " ",
-          "",
-        ),
-      );
-      for (let j of [190, 227]) {
-        R(j, 33, 3, 17, "v");
-        R(j, 32, 3, 2, t % 6 < 3 ? "o" : "r");
-      }
-
-      if (Z === 0)
-        for (let j = 0; j < 3; j++)
-          R(46 + ((t + 5 * j) % 17), 30 + j * 4, 4, 2, "s");
-      if (Z === 2)
-        for (let j = 0; j < 4; j++)
-          R(136 + ((t + 6 * j) % 26), 29 + j * 7, 3, 2, "L");
-    } else if (floor === 2) {
-      for (let x of [30, 90, 150, 210]) {
-        B(x - 23, 53, 46, 4, "o");
-        R(x - 19, 56, 38, 2, "r");
-      }
-      function box(x, y) {
-        B(x, y, 15, 13, "o");
-        R(x + 1, y + 1, 13, 3, "y");
-        R(x + 6, y + 1, 3, 5, "w");
-        R(x + 2, y + 8, 5, 2, "r");
-      }
-      box(14, 40);
-      box(31, 40);
-      box(22, Z == 0 ? 23 + bounce : 27);
-      for (let j = 0; j < 3; j++) {
-        let x = 78 + j * 12;
-        B(x - 5, 26, 9, 25, "v");
-        R(x - 3, 28, 5, 19, "k");
-        R(x - 3, 45 - (Z == 1 ? (t + 5 * j) % 15 : 6), 5, 3, "o");
-      }
-      for (let j = 0; j < 2; j++) {
-        let x = 84 + 14 * j;
-        for (let k = 0; k < 8; k++) {
-          let a = k * 0.785 + (Z == 1 ? phase * 0.25 : 0);
-          B(
-            x + Math.round(6 * Math.cos(a)) - 2,
-            44 + Math.round(6 * Math.sin(a)) - 2,
-            5,
-            5,
-            "y",
-          );
-        }
-        B(x - 4, 40, 9, 9, "o");
-        R(x - 1, 43, 3, 3, "k");
-      }
-      for (let j = 0; j < 3; j++) {
-        let x = 130 + (j == 2 ? 10 : j * 21),
-          y = j == 2 ? 27 + (Z == 2 ? bounce : 0) : 41;
-        B(x, y, 20, 12, ["s", "a", "g"][j]);
-        for (let k = 3; k < 19; k += 4) R(x + k, y + 2, 1, 8, "k");
-      }
-      B(188, 23, 44, 28, "v");
-      R(190, 26, 40, 23, "k");
-      S(193, 29, "g.../.g../..g./.g../g...");
-      for (let j = 0; j < 4; j++)
-        R(
-          199,
-          30 + 4 * j,
-          4 + (Z == 3 ? (t + 9 * j) % 23 : 10),
-          1,
-          ["w", "s", "v", "g"][j],
-        );
-      if (t % 8 < 5) R(194, 45, 4, 2, "L");
-    } else {
-      for (let j = 0; j < 3; j++) {
-        let x = 10 + j * 6,
-          y = 24 + j * 6;
-        B(x, y, 11, 5, "y");
-        B(x, y + 3, 28, 13, "o");
-        R(x + 3, y + 5, 22, 5, "w");
-        B(x - 1, y + 8, 29, 9, "y");
-        R(x + 9, y + 11, 9, 2, "r");
-      }
-      let q = Z === 0 ? Math.round(5 * Math.sin(phase * 0.4)) : 0;
-      S(
-        31 + q,
-        28 + Math.round(q / 2),
-        "...kkkkkk.../..kwwwwwwk../.kwsssssswk./kwsssssssswk/kwswwssssswk/kwswsssssswk/kwsssssssswk/.kwsssssswk./..kwwwwwwkkk/...kkkkkkkook/..........kook/...........kook/............kkk",
-      );
-      for (let x of [90, 150]) {
-        B(x - 20, 23, 40, 26, "v");
-        R(x - 18, 25, 36, 21, "k");
-        R(x - 4, 49, 8, 4, "b");
-        R(x - 10, 52, 20, 1, "v");
-        R(x - 18, 25, 36, 3, "b");
-        for (let k = 0; k < 3; k++)
-          R(x - 16 + 3 * k, 26, 2, 1, ["o", "y", "g"][k]);
-      }
-      for (let j = 0; j < 5; j++) {
-        let y = 30 + 3 * j;
-        R(75, y, 2, 1, "v");
-        R(
-          80 + (j % 2) * 3,
-          y,
-          Z == 1 && j == 3 ? 1 + (t % 18) : [12, 17, 9, 17, 11][j],
-          1,
-          ["s", "v", "r", "L", "w"][j],
-        );
-      }
-      if (Z == 1) {
-        let x = 84 + (t % 18);
-        S(x, 32, "......oo/.....oyr/....oyo/...oyo/..oyo/.owo/kwk");
-      }
-      for (let j = 0; j < 3; j++) {
-        let y = 30 + j * 5;
-        R(143, y + 1, 19 - j * 3, 1, "b");
-        if (Z == 2 && mode == "error" && j == 1)
-          S(135, y, "r..r/.rr./.rr./r..r");
-        else if (Z != 2 || mode == "ok" || t % 24 >= j * 8)
-          S(135, y, "...g/g.g./.g..");
-        else R(135 + (t % 4), y, 1, 2, "y");
-      }
-      B(192, 22, 36, 31, "k");
-      R(201, 26, 2, 23, "g");
-      R(217, 27, 2, 10, "s");
-      for (let j = 0; j < 10; j++) R(216 - j, 36 + j, 3, 2, "s");
-      for (let [x, y] of [
-        [202, 27],
-        [202, 36],
-        [202, 46],
-        [218, 28],
-        [218, 36],
-      ]) {
-        B(x - 3, y - 3, 7, 7, "v");
-        R(x - 1, y - 1, 3, 3, Z === 3 && t % 8 < 5 ? "L" : "w");
-      }
-    }
-    let x = pos - 7,
-      y =
-        76 +
-        (run ? [0, -1, -2, -1, 0, 0][step] : Math.round(Math.sin(phase * 0.5)));
-    if (!run && mode == "ok" && t < 32)
-      y -= Math.round(4 * Math.sin((Math.PI * (phase % 8)) / 8));
-    if (!run && mode == "error") x += t % 2;
-    if (!run && !idle) {
-      for (let j = 0; j < 3; j++) {
-        let v = (t + j * 6) % 18;
-        R(pos + 10 + j * 4, 54 - v, 2, 2, mode == "error" ? "r" : "y");
-      }
-    }
-    function line(x, y, X, Y, c) {
-      let l = Math.max(Math.abs(X - x), Math.abs(Y - y), 1);
-      for (let i = 0; i <= l; i++)
-        R(
-          Math.round(x + ((X - x) * i) / l),
-          Math.round(y + ((Y - y) * i) / l),
-          2,
-          2,
-          c,
-        );
-    }
-    function star(x, y, c) {
-      R(x - 2, y, 5, 1, c);
-      R(x, y - 2, 1, 5, c);
-    }
-
-    let base = g.map((r) => r.slice());
-    R(x - 2, 93, 18, 2, "d");
-
-    if (run) {
-      R(x - 6, 83, 6, 1, "v");
-      R(x - 5 - step, 86, 6, 1, "w");
-      R(x - 3 - step, 89, 3, 1, "v");
-    }
-    let leg = run ? Math.round(3 * Math.sin(step * 1.05)) : 0;
-    for (let j of [-1, 1]) {
-      let l = x + 6 + j * (3 + leg);
-      B(l, y + 13, 5, 5 - (j * leg < 0 ? 2 : 0), "D");
-    }
-    S(
-      x + 3 + (run ? -2 : 0),
-      y - 4,
+    let leg = running ? Math.round(3 * Math.sin(time * 0.9)) : 0;
+    box(2 + leg, 13, 5, 5, colors.D);
+    box(9 - leg, 13, 5, 5, colors.D);
+    sprite(
+      3 + Math.round(wave),
+      -4,
       "LLL...GGG/.GLL.GLL./..GGGLG../....G..../....G....",
     );
-    S(
-      x,
-      y,
+    sprite(
+      0,
+      0,
       "....kkkkkkkk.../..kkLLLLLLLLkk./.kLLwwLLLLLLLGk/kLLwLLLLLLLLLGk/kLLLLLLLLLLLLGk/kLLLLLLkkLLLkkk/kGLLLLLkkLLLkkk/kGLLLooLLLLLLLk/.kGGLLLLLkkLLGk/..kGGGGGGGGGGk./..krrrrrrrrrrk./..kGGLLLLLLGk../..kGGLyLLLyGk../..kGGaaaaaaak../...kDaaaaaak.../....kkkkkkk....",
     );
-    if (t % 29 == 7) R(x + 7, y + 5, 7, 1, "L");
-    S(x - 4, y + 10 + (step > 2 ? 1 : 0), "rrrrrr/.ooorr/rrr...");
-    function hand(X, Y, left = false) {
-      let h = x + (left ? 2 : 11);
-      line(h, y + 11, X, Y, "D");
-      B(X - 1, Y - 1, 5, 5, "L");
-    }
-    if (run) {
-      B(x + 12, y + 5, 9, 10, color);
-      R(x + 14, y + 7, 5, 1, "k");
-      R(x + 14, y + 9, 4, 1, "k");
-      hand(x + 12, y + 11);
-      hand(x, y + 11 + leg, true);
-    } else if (idle || (mode === "ok" && t >= 32)) {
-      hand(x + 12, y + 10);
-      S(x + 15, y + 3, "wwwww/wbbbw/wbbbw/wwwww");
-      R(x + 17, y - (t % 5), 1, 2, "v");
-    } else if (mode === "error") {
-      S(x + 6, y + 6, "kk...kk/......./..kkk..");
-      hand(x + 14, y + 2);
-      S(x + 18, y - 4, "rrr/rrr/rrr/rrr/.../rrr");
-    } else if (mode === "ok" && t < 32) {
-      hand(x - 2, y + 2, true);
-      hand(x + 14, y + 2);
-      star(x + 19, y, "y");
-      star(x - 6, y + step, "L");
-    } else if (floor === 2 && Z === 0) {
-      box(x + 11, y + 5);
-      hand(x + 12, y + 12);
-    } else if (floor === 2 && Z === 1) {
-      line(x + 12, y + 11, x + 17 + bounce, y + 3, "o");
-      B(x + 13 + bounce, y, 10, 5, "v");
-      hand(x + 12, y + 9);
-    } else if (floor === 1 && Z === 3) {
-      B(x + 14, y + 6, 9, 10, "v");
-      B(x + 16, y + 3 + (step % 3), 5, 5, "r");
-      hand(x + 15, y + 3 + (step % 3));
-    } else if (
-      (floor === 1 && Z === 2) ||
-      (floor === 2 && Z === 2) ||
-      (floor === 0 && Z === 3)
-    ) {
-      B(x + 12, y + 5 + bounce, 11, 10, "s");
-      R(x + 14, y + 7 + bounce, 7, 2, "w");
-      hand(x + 13, y + 10 + bounce);
-    } else if ((floor === 2 && Z === 3) || (floor === 1 && Z === 1)) {
-      B(x + 11, y + 7, 14, 9, "b");
-      R(x + 13, y + 9, 9, 1, "g");
-      hand(x + 12 + step, y + 11);
+    sprite(-4, 10 + Math.round(wave), "rrrrrr/.ooorr/rrr...");
+    if (t % 31 === 12) rect(7, 5, 7, 1, mint);
+    box(-1, 10 + leg, 5, 5, mint);
+    if (writing) {
+      path("M12 12L19 " + (9 + step), colors.D, 3);
+      path("M16 11L22 " + (6 + step), ink, 1.5);
+      box(14, 8 + step, 5, 5, mint);
+    } else if (!running && status === "error") {
+      text(18, 4, "!", red, 10);
+      box(12, 5, 5, 5, mint);
+    } else if (!running && z === 0 && !returning) {
+      box(13, 2 + step, 8, 8, blue);
+      rect(15, 4 + step, 2, 2, paper);
+      rect(15, 10 + step, 2, 4, ink);
+      box(12, 10, 5, 5, mint);
+    } else if (!running && (returning || z === 12 || z < 0)) {
+      box(12, 9, 6, 6, paper);
+      rect(13, 10, 4, 2, wood);
     } else {
-      hand(x, y + 10, true);
-      if (Z == 0) {
-        S(
-          x + 11,
-          y + 1,
-          "..kkkkk./.ksssss k/ksswwsssk/ksssssssk/.ksssssk/..kkkkkk/......kook/.......kook".replaceAll(
-            " ",
-            "",
-          ),
-        );
-        hand(x + 18, y + 8);
-      } else if (Z == 1) {
-        B(x + 12, y + 5, 11, 12, "w");
-        R(x + 14, y + 8, 6, 1, "a");
-        R(x + 14, y + 11, 5, 1, "h");
-        line(x + 15 + step, y + 10, x + 20 + step, y + 5, "o");
-        hand(x + 16 + step, y + 8);
-      } else {
-        hand(x + 15, y + 4 + (step % 3));
-        star(x + 19, y + (step % 3), mode == "error" ? "r" : "y");
-      }
+      box(12, 5, 9, 11, paper);
+      rect(14, 7, 5, 1, teal);
+      rect(14, 9, 4, 1, wood);
+      if (!running) path("M14 12l6 -6", red, 2);
+      box(11, 10 + step, 5, 5, mint);
     }
-    if (run && dir < 0)
-      for (let j = 71; j < 97; j++) {
-        let row = g[j].slice();
-        for (let k = -12; k <= 26; k++)
-          g[j][x + k] =
-            row[x + 14 - k] != base[j][x + 14 - k]
-              ? row[x + 14 - k]
-              : base[j][x + k];
+    end();
+    end();
+    end();
+    return {
+      position,
+      html:
+        '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="588" viewBox="0 0 320 196" shape-rendering="crispEdges">' +
+        svg +
+        "</svg>",
+    };
+  }
+  // A reported plan takes precedence over inferred task history.
+  function boardFor(rows, j) {
+    const e = rows[j] || idle;
+    if (e.demo) {
+      const groups = [
+        [
+          [0, "Find submit handler"],
+          [1, "Read form.ts"],
+          [2, "Edit submit guard"],
+          [3, "Install packages"],
+          [6, "Pass form tests"],
+        ],
+        [
+          [7, "Build project"],
+          [8, "Start containers"],
+          [9, "Start server"],
+          [10, "Check endpoint"],
+          [11, "Migrate database"],
+        ],
+        [
+          [12, "Review diff"],
+          [13, "Commit fix"],
+          [14, "Deploy release"],
+          [15, "Run report"],
+        ],
+      ];
+      let group = groups.find((list) => list.at(-1)[0] >= j) || groups[2];
+      let active = group.findIndex(([idx]) => idx >= j);
+      return {
+        title: "TO DO",
+        tasks: group.map(([idx, text]) => ({
+          text,
+          done: j >= idx,
+          failed: idx === 6 && j === 4,
+        })),
+        active,
+        checking: group[active][0] === j,
+      };
+    }
+    let previousPlan = null,
+      plan = null;
+    for (let n = j; n >= 0; n--) {
+      if (rows[n].plan) {
+        if (plan) {
+          previousPlan = rows[n].plan;
+          break;
+        }
+        plan = rows[n].plan;
       }
-    let paths = {};
-    g.forEach((row, y) => {
-      for (let x = 0; x < 240; ) {
-        let z = x + 1;
-        while (z < 240 && row[z] == row[x]) z++;
-        let c = row[x];
-        paths[c] =
-          (paths[c] || "") +
-          "M" +
-          x +
-          " " +
-          y +
-          "h" +
-          (z - x) +
-          "v1H" +
-          x +
-          "Z";
-        x = z;
-      }
-    });
-    return (
-      '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 240 100" shape-rendering="crispEdges">' +
-      Object.entries(paths)
-        .map(([c, d]) => '<path fill="#' + C[c] + '" d="' + d + '"/>')
-        .join("") +
-      rooms[floor]
-        .map(
-          (s, i) =>
-            '<text x="' +
-            (30 + 60 * i) +
-            '" y="10" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="4.6" fill="' +
-            (Z == i ? "#A6F450" : "#FFF3D1") +
-            '">' +
-            s +
-            "</text>",
-        )
-        .join("") +
-      "</svg>"
-    );
+      if (n < j && rows[n].cmd === "Codex turn") break;
+    }
+    if (plan?.length) {
+      let changed = plan.findIndex(
+        (task) =>
+          task.done &&
+          !previousPlan?.some((p) => p.text === task.text && p.done),
+      );
+      let current = plan.findIndex((task) => !task.done);
+      let checking = !!e.plan && changed >= 0;
+      return {
+        title: "TO DO",
+        tasks: plan,
+        active: checking ? changed : current < 0 ? plan.length - 1 : current,
+        checking,
+      };
+    }
+    const tasks = [],
+      seen = new Set();
+    for (let n = j; n >= 0 && tasks.length < 5; n--) {
+      const item = rows[n];
+      if (item.plan || item.cmd === "Codex turn" || seen.has(item.cmd))
+        continue;
+      seen.add(item.cmd);
+      const file = focusFor(item)?.paths[0]?.split("/").pop();
+      tasks.unshift({
+        text: info(item)[1] + (file ? " · " + file : ""),
+        done: item.status === "ok",
+        failed: item.status === "error",
+      });
+    }
+    return {
+      title: "RECENT TASKS",
+      tasks,
+      active: Math.max(0, tasks.length - 1),
+      checking: tasks.length > 0 && e.status === "ok" && e.cmd !== "Codex turn",
+    };
   }
   const $ = (id) => document.getElementById(id);
   const rules = [
@@ -953,10 +1010,11 @@
   let historyRows = [],
     index = 0,
     frame = 0,
-    previous = 0,
+    previous = [156, 117],
+    currentPoint = [156, 117],
+    board = { tasks: [], active: 0, title: "RECENT TASKS" },
     playing = true,
     source = "",
-    last = "",
     live = location.pathname.startsWith("/sprout-"),
     stream = [],
     ended = false;
@@ -966,6 +1024,20 @@
       type = e.type,
       station,
       label;
+    if (a.type === "todo_list" && Array.isArray(a.items)) {
+      const plan = a.items
+        .filter((v) => typeof v?.text === "string")
+        .map((v) => ({ text: v.text, done: v.completed === true }));
+      return {
+        cmd:
+          plan.map((v) => (v.done ? "✓ " : "□ ") + v.text).join(" · ") ||
+          "Empty checklist",
+        station: 12,
+        label: "Update whiteboard",
+        status: "ok",
+        plan,
+      };
+    }
     if (type === "turn.completed" || type === "turn.failed")
       return {
         cmd: "Codex turn",
@@ -1025,19 +1097,29 @@
   function draw() {
     let e = historyRows[index] || idle,
       [z, name] = info(e),
-      floor = Math.floor(z / 4),
-      status = e.demo && frame < 24 ? "run" : e.status;
-    $("floor").textContent = ["Code studio", "Server room", "Workshop"][floor];
-    $("room").innerHTML = scene(
+      status = e.demo && frame < 18 ? "run" : e.status;
+    $("floor").textContent = "Repo room";
+    const picture = scene(
       frame,
       previous,
-      z % 4,
-      frame / 36,
+      e === idle || e.cmd === "Codex turn" ? -1 : z,
       status,
-      floor,
-      name,
+      board,
+    );
+    currentPoint = picture.position;
+    $("room").innerHTML = picture.html;
+    $("room").setAttribute(
+      "aria-label",
+      board.title +
+        " " +
+        board.tasks
+          .map((t) => (t.done ? "Done " : "Open ") + t.text)
+          .join(", "),
     );
     if (e !== focusedEvent) {
+      $("room").title = board.tasks
+        .map((v) => (v.done ? "✓ " : "□ ") + v.text)
+        .join("\n");
       focusedEvent = e;
       const f = focusFor(e);
       $("verb").textContent = f?.verb || "Activity";
@@ -1078,10 +1160,11 @@
       live && source !== "Live" ? "Return to live" : "Demo loop";
   }
   function show(j) {
-    previous = last === "" ? 0 : Number(last) % 4;
+    previous = currentPoint;
+    board = boardFor(historyRows, j);
     index = j;
-    frame = 0;
-    last = String(info(historyRows[j] || idle)[0]);
+    frame = playing ? 0 : 36;
+
     $("log").replaceChildren();
     for (
       let k = source === "Live" ? historyRows.length - 1 : j;
