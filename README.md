@@ -2,7 +2,7 @@
 
 Watch a tiny pixel gardener follow your terminal commands. Sprout searches shelves for files, runs tests at a monitor and heads to the launch pad for deployments. Click any event to inspect its command and exit status.
 
-![Sprout searching files, editing code, reacting to a failed test, building and deploying in a simulated session](preview.gif)
+<img width="720" alt="Sprout searching files, editing code, reacting to a failed test, building and deploying in a simulated session" src="preview-hd.gif">
 
 **Try it offline** — Open [Repo.html](Repo.html) from a downloaded copy in your browser. The demo needs no installation. Select **Preview an activity** to visit all 12 stations. **Explore system** opens a separate, simulated data-flow walkthrough.
 
