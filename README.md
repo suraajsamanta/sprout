@@ -1,8 +1,8 @@
 # 🌱 Sprout
 
-Watch a tiny pixel gardener follow your terminal commands. Sprout searches shelves for files, runs tests at a monitor and heads to the launch pad for deployments. Click any event to inspect its command and exit status.
+Watch a tiny pixel gardener follow your terminal commands. Sprout searches shelves for files, runs tests at a monitor and heads to the launch pad for deployments. The strip above the room shows explicit file paths, line ranges and search scopes. Click an event to inspect the command and exit status.
 
-<img width="720" alt="Sprout searching files, editing code, reacting to a failed test, building and deploying in a simulated session" src="preview-hd.gif">
+<img width="720" alt="Sprout searching files, editing code, reacting to a failed test, building and deploying in a simulated session" src="preview-smooth.gif">
 
 **Try it offline** — Open [Repo.html](Repo.html) from a downloaded copy in your browser. The demo needs no installation. Select **Preview an activity** to visit all 12 stations. **Explore system** opens a separate, simulated data-flow walkthrough.
 
@@ -48,7 +48,7 @@ For a single session without a persistent server, use `pipe` instead of `feed`. 
 | Server room | Network, server, database, deploy |
 | Workshop | Packages, build, containers, terminal |
 
-Sprout infers the station from command names and reported events. Complex pipelines can be misclassified. An exit code of zero means the process reported success. Sprout cannot independently verify a deployment, inspect your architecture or monitor unrelated desktop chats.
+Sprout infers the station from command names and reported events. Paths come from command arguments or reported file changes. Sprout does not track every file opened by a process. Complex pipelines can be misclassified. An exit code of zero means the process reported success. Sprout cannot independently verify a deployment, inspect your architecture or monitor unrelated desktop chats.
 
 **Privacy** — Commands, queries and file paths may contain secrets. Redaction is partial. Avoid sensitive commands, logs and screen sharing. Set `export SPROUT_PRIVATE=1` before using the wrapper or zsh hook to limit display to the executable or first word. This setting does not cover Codex feeds or imported logs. The server listens on loopback and retains up to 1,000 events in memory. Treat its URL as private. Stop the server and close the tab to clear the session.
 

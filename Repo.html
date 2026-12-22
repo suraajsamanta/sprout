@@ -218,6 +218,39 @@
     max-width: 100%;
   }
 </style>
+<style>
+  #focus {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #211e38;
+    padding: 0 20px;
+    height: 52px;
+    border-bottom: 1px solid #453f61;
+  }
+  #verb {
+    color: #a6f450;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #path {
+    font:
+      600 16px ui-monospace,
+      monospace;
+    white-space: nowrap;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  @media (max-width: 540px) {
+    #focus {
+      padding: 0 10px;
+      gap: 8px;
+    }
+    #path {
+      font-size: 13px;
+    }
+  }
+</style>
 <main>
   <header>
     <h1>🌱 Sprout</h1>
@@ -225,6 +258,7 @@
     ><a href="SproutRoom.html">Explore system →</a>
   </header>
   <article>
+    <div id="focus"><strong id="verb"></strong><span id="path"></span></div>
     <div id="room"></div>
     <section>
       <div>
@@ -256,8 +290,10 @@
     ["Packages", "Build", "Containers", "Terminal"],
   ];
   function scene(t, A, Z, u, mode, floor, action) {
+    const phase = t;
+    t = Math.floor(t);
     let idle = action === "Idle" || action === "Finished",
-      bounce = Math.round(3 * Math.sin(t * 0.45));
+      bounce = Math.round(3 * Math.sin(phase * 0.45));
     let C = {
         L: "A6F450",
         G: "53C84F",
@@ -295,7 +331,8 @@
 
     let X = 30 + 60 * A,
       Y = 30 + 60 * Z,
-      p = Math.min(1, u / 0.32),
+      progress = Math.min(1, u / (0.24 + Math.abs(A - Z) * 0.055)),
+      p = progress * progress * (3 - 2 * progress),
       pos = Math.round(X + (Y - X) * p),
       color = mode == "error" ? "r" : "g",
       step = t % 6,
@@ -419,7 +456,7 @@
       // launch pad
       B(189, 53, 42, 4, "v");
       B(193, 50, 34, 4, "b");
-      let lift = Z == 3 ? Math.round(7 * Math.abs(Math.sin(t * 0.08))) : 0;
+      let lift = Z == 3 ? Math.round(7 * Math.abs(Math.sin(phase * 0.08))) : 0;
       for (let j = -3; j <= 3; j++)
         R(
           210 + j,
@@ -470,7 +507,7 @@
       for (let j = 0; j < 2; j++) {
         let x = 84 + 14 * j;
         for (let k = 0; k < 8; k++) {
-          let a = k * 0.785 + (Z == 1 ? t * 0.25 : 0);
+          let a = k * 0.785 + (Z == 1 ? phase * 0.25 : 0);
           B(
             x + Math.round(6 * Math.cos(a)) - 2,
             44 + Math.round(6 * Math.sin(a)) - 2,
@@ -510,7 +547,7 @@
         B(x - 1, y + 8, 29, 9, "y");
         R(x + 9, y + 11, 9, 2, "r");
       }
-      let q = Z === 0 ? Math.round(5 * Math.sin(t * 0.4)) : 0;
+      let q = Z === 0 ? Math.round(5 * Math.sin(phase * 0.4)) : 0;
       S(
         31 + q,
         28 + Math.round(q / 2),
@@ -567,9 +604,9 @@
     let x = pos - 7,
       y =
         76 +
-        (run ? [0, -1, -2, -1, 0, 0][step] : Math.round(Math.sin(t * 0.5)));
-    if (!run && mode == "ok" && t < 24)
-      y -= Math.round(5 * Math.abs(Math.sin(t * 0.5)));
+        (run ? [0, -1, -2, -1, 0, 0][step] : Math.round(Math.sin(phase * 0.5)));
+    if (!run && mode == "ok" && t < 32)
+      y -= Math.round(4 * Math.sin((Math.PI * (phase % 8)) / 8));
     if (!run && mode == "error") x += t % 2;
     if (!run && !idle) {
       for (let j = 0; j < 3; j++) {
@@ -819,20 +856,91 @@
       2,
     );
   }
+  // Describe only explicit operands. Never open a path or evaluate a command.
+  function focusFor(e) {
+    if (e.targets) return e.targets;
+    if (e.station != null) return null;
+    let command = e.cmd
+      .trim()
+      .replace(/^(?:\S*\/)?(?:ba|z|fi)?sh\s+-[il]*c\s+(['"])(.*)\1$/, "$2");
+    command = command.replace(/^cd\s+[^;&]+&&\s*/, "");
+    if (/[\n;&|`$<>]/.test(command)) return null;
+    const words = (
+      command.match(/"[^"]*"|'[^']*'|(?:\\.|[^\s'"])+/g) || []
+    ).map((w) => w.replace(/^(['"])(.*)\1$/, "$2").replace(/\\ /g, " "));
+    const bin = (words.shift() || "").split("/").pop();
+    const args = [];
+    for (let i = 0; i < words.length; i++) {
+      let word = words[i];
+      if (word === "--") {
+        args.push(...words.slice(i + 1));
+        break;
+      }
+      if (/^(?:-n|-c)$/.test(word) && /^(head|tail)$/.test(bin)) {
+        i++;
+        continue;
+      }
+      if (/^(-g|--glob|-t|--type|-A|-B|-C|--max-count)$/.test(word)) {
+        i++;
+        continue;
+      }
+      if (word.startsWith("-")) continue;
+      args.push(word);
+    }
+    let verb,
+      paths = args,
+      lines = "";
+    if (/^(cat|head|tail|less|more|bat|wc|stat|nl)$/.test(bin)) verb = "Read";
+    else if (bin === "sed" && words.includes("-n")) {
+      let range = /^(\d+)(?:,(\d+))?p$/.exec(args[0]);
+      if (!range) return null;
+      lines = " · L" + range[1] + (range[2] ? "–" + range[2] : "");
+      paths = args.slice(1);
+      verb = "Read";
+    } else if (/^(rg|grep|fd|find|ls)$/.test(bin)) {
+      verb = "Search scope";
+      paths =
+        bin === "find"
+          ? args.slice(0, 1)
+          : bin === "ls" || words.includes("--files")
+            ? args
+            : args.slice(1);
+      if (!paths.length && bin !== "find") paths = ["."];
+    } else if (/^(apply_patch|vim|nano|touch|tee)$/.test(bin)) {
+      verb = "Edit";
+    } else if (/^(mv|cp)$/.test(bin)) {
+      verb = bin === "mv" ? "Move" : "Copy";
+      paths = [args.join(" → ")];
+    } else if (bin === "git" && words.includes("--")) {
+      verb = "Git target";
+      paths = words.slice(words.indexOf("--") + 1);
+    } else if (
+      /^(pytest|jest|vitest|npm|pnpm|yarn|node|python3?|ruby|bash|sh|zsh)$/.test(
+        bin,
+      )
+    ) {
+      paths = args.filter((a) =>
+        /^[^:]+\.(?:[cm]?[jt]sx?|py|sh|zsh|rb|go|rs)(?:::.*)?$/.test(a),
+      );
+      verb = /test|jest/.test(command) ? "Test" : "Script";
+    }
+    return verb && paths.length && paths[0] ? { verb, paths, lines } : null;
+  }
+
   let examples = [
     'rg "submit" src',
-    "cat src/form.ts",
+    "sed -n '24,68p' src/form.ts",
     "apply_patch src/form.ts",
     "pnpm install",
-    "npm test",
+    "npm test -- src/form.test.ts",
     "apply_patch src/form.ts",
-    "pnpm test",
+    "pnpm test src/form.test.ts",
     "npm run build",
     "docker compose up",
     "npm run dev",
     "curl localhost:3000",
     "prisma migrate dev",
-    "git diff",
+    "git diff -- src/form.ts src/form.test.ts",
     'git commit -m "Fix submit"',
     "vercel deploy",
     "python3 report.py",
@@ -883,6 +991,13 @@
     if (typeof cmd !== "string" || !cmd) return null;
     return {
       cmd,
+      targets:
+        a.type === "file_change"
+          ? {
+              verb: "Edit",
+              paths: (a.changes || []).map((c) => c.path).filter(Boolean),
+            }
+          : null,
       station,
       label,
       status:
@@ -906,6 +1021,7 @@
     label: "Idle",
     status: "idle",
   };
+  let focusedEvent;
   function draw() {
     let e = historyRows[index] || idle,
       [z, name] = info(e),
@@ -921,6 +1037,16 @@
       floor,
       name,
     );
+    if (e !== focusedEvent) {
+      focusedEvent = e;
+      const f = focusFor(e);
+      $("verb").textContent = f?.verb || "Activity";
+      $("path").textContent = f?.paths.length
+        ? f.paths.join("  ·  ") + (f.lines || "")
+        : name;
+      $("path").title = $("path").textContent;
+      $("path").scrollLeft = 0;
+    }
     $("title").textContent = name;
     $("desc").textContent = e.cmd;
     $("packet").textContent =
@@ -967,7 +1093,7 @@
       b.className = k == j ? "selected" : "";
       for (let [tag, value] of [
         ["b", info(e)[1]],
-        ["span", e.cmd],
+        ["span", focusFor(e)?.paths.join(" · ") || e.cmd],
         [
           "small",
           e.demo && j === k
@@ -1066,22 +1192,28 @@
     choose("Live", stream);
     poll();
   } else choose("Demo", demo);
-  setInterval(() => {
-    if (!playing) return;
-    if (
-      source === "Live" &&
-      frame > 42 &&
-      historyRows[index]?.status !== "run" &&
-      historyRows.length
-    ) {
-      if (frame === 43) {
-        frame++;
-        draw();
-      }
+  // Time-based movement keeps the same pace across display refresh rates.
+  let lastTick = 0;
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (!playing || document.hidden) {
+      lastTick = now;
       return;
     }
-    if (++frame >= 36 && source !== "Live")
+    if (now - lastTick < 15) return;
+    const dt = Math.min(75, now - lastTick);
+    lastTick = now;
+    if (
+      source === "Live" &&
+      frame >= 43 &&
+      historyRows[index]?.status !== "run" &&
+      historyRows.length
+    )
+      return;
+    frame += dt / 95;
+    if (frame >= 36 && source !== "Live")
       show((index + 1) % historyRows.length);
     else draw();
-  }, 95);
+  }
+  requestAnimationFrame(animate);
 </script>
